@@ -27,6 +27,11 @@ def test_streamlit_app() -> None:
     all_md = "\n".join(m.value for m in at.markdown)
     assert f"Active User #{first_valid_id}" in all_md, "Identitas Active User default harus tampil."
     assert "TOP #1" in all_md and "TOP #10" in all_md, "Peringkat Top #1 sampai #10 harus tampil."
+    for m in at.markdown:
+        if "<div" in m.value:
+            for line in m.value.splitlines():
+                assert not line.startswith("    "), f"Terdeteksi HTML berindentasi code block: {line!r}"
+            assert "\n\n" not in m.value, "Blok HTML tidak boleh memiliki baris kosong di tengah."
 
     # Uji 2: Mengganti ke Active User valid kedua
     at.number_input[0].set_value(second_valid_id).run()

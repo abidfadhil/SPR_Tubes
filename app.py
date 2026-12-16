@@ -86,9 +86,15 @@ def _format_members(val: object) -> str:
         return str(val)
 
 
+def _render_html(markup: str) -> None:
+    """Merender HTML murni lewat st.markdown tanpa indentasi/baris kosong agar tidak dibaca sebagai code block."""
+    cleaned = "\n".join(line.strip() for line in markup.splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
 def _inject_netflix_css() -> None:
     """Menyuntikkan CSS kustom bertema streaming Netflix modern."""
-    st.markdown(
+    _render_html(
         """
         <style>
         /* Latar belakang utama dan tata letak */
@@ -469,8 +475,7 @@ def _inject_netflix_css() -> None:
             .nf-hero-title { font-size: 1.4rem; }
         }
         </style>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -518,7 +523,7 @@ def _render_hero_card(
       </div>
     </div>
     """
-    st.markdown(hero_html, unsafe_allow_html=True)
+    _render_html(hero_html)
 
 
 def _render_recommendation_grid(
@@ -563,7 +568,7 @@ def _render_recommendation_grid(
         """
         cards_html.append(card)
 
-    st.markdown(f'<div class="nf-grid">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+    _render_html(f'<div class="nf-grid">{"".join(cards_html)}</div>')
 
 
 def _render_history_grid(
@@ -605,7 +610,7 @@ def _render_history_grid(
         """
         cards_html.append(card)
 
-    st.markdown(f'<div class="nf-grid">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+    _render_html(f'<div class="nf-grid">{"".join(cards_html)}</div>')
 
 
 def _set_selected_user(uid: int) -> None:
@@ -640,7 +645,7 @@ def main() -> None:
         st.session_state["user_id_input"] = int(quick_users[0]) if quick_users else 1
 
     # Header utama bergaya Netflix
-    st.markdown(
+    _render_html(
         """
         <div class="nf-topbar">
           <div>
@@ -653,8 +658,7 @@ def main() -> None:
             </div>
           </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     # Sidebar: informasi model & evaluasi 5-Fold CV
@@ -691,7 +695,7 @@ def main() -> None:
             st.dataframe(display_summary, width="stretch", hide_index=True)
 
     # Panel Pemilihan Active User ID & Jumlah Rekomendasi yang Jelas
-    st.markdown(
+    _render_html(
         f"""
         <div class="nf-control-header">
           <div class="nf-control-title">👤 Pilih Active User (Pengguna Aktif) &amp; Jumlah Rekomendasi</div>
@@ -700,8 +704,7 @@ def main() -> None:
             (tersedia <b>{len(valid_users):,}</b> User ID aktif). Ketik nomor User ID secara manual atau gunakan tombol pilih cepat di bawah.
           </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     col_user, col_topn = st.columns([1.45, 1], gap="large")
@@ -741,14 +744,13 @@ def main() -> None:
             step=1,
             help="Default 10 (Top 1–10 ala Netflix), diurutkan dari prediksi rating tertinggi.",
         )
-        st.markdown(
+        _render_html(
             f"""
             <div class="nf-count-callout">
               <div class="nf-count-main">🎬 Menampilkan Top {top_n} Rekomendasi</div>
               <div class="nf-count-sub">Diurutkan dari prediksi rating tertinggi: Peringkat <b>#1</b> sampai <b>#{top_n}</b></div>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
     st.write("")
@@ -777,7 +779,7 @@ def main() -> None:
         posters_map = get_cached_posters(all_ids)
 
     # Strip Profil Active User
-    st.markdown(
+    _render_html(
         f"""
         <div class="nf-user-strip">
           <div class="nf-stat-box">
@@ -797,8 +799,7 @@ def main() -> None:
             <div class="nf-stat-value">{user_stats['min_rating']:.0f} – {user_stats['max_rating']:.0f}</div>
           </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     # 1. Hero Spotlight untuk Peringkat #1 Prediksi Tertinggi
@@ -812,14 +813,13 @@ def main() -> None:
         )
 
     # 2. Grid Rekomendasi Top 1 - N ala Netflix
-    st.markdown(
+    _render_html(
         f"""
         <div class="nf-section-head">
           <div class="nf-section-title">🔥 Top {len(rec_df)} Rekomendasi Anime Untuk Active User #{user_id_int}</div>
           <div class="nf-section-sub">Urutan Peringkat #1 sampai #{len(rec_df)} • Prediksi Rating Tertinggi (Skala 1–10)</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
     _render_recommendation_grid(rec_df, posters_map)
 
@@ -841,14 +841,13 @@ def main() -> None:
         st.dataframe(rec_display, width="stretch", hide_index=True)
 
     # 3. Rak Poster Riwayat Anime Favorit User
-    st.markdown(
+    _render_html(
         f"""
         <div class="nf-section-head gold">
           <div class="nf-section-title">⭐ Karena Active User #{user_id_int} Menyukai (Top 10 Riwayat Tertinggi)</div>
           <div class="nf-section-sub">Referensi preferensi asli user dari riwayat tontonan dengan skor tertinggi</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
     _render_history_grid(history_df, posters_map)
 
