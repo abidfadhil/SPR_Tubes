@@ -1,0 +1,33 @@
+{
+  "raw_anime_rows": 12294,
+  "raw_rating_rows": 7813737,
+  "raw_minus_one_rows": 1476496,
+  "raw_explicit_rows": 6337241,
+  "raw_unique_users": 73515,
+  "raw_unique_items": 11200,
+  "min_item_ratings": 50,
+  "min_user_ratings": 50,
+  "n_users_sample_target": 8000,
+  "n_users_sampled": 8000,
+  "min_item_ratings_sample": 10,
+  "filtered_users": 8000,
+  "filtered_items": 5105,
+  "filtered_ratings": 1360903,
+  "mean_rating": 7.771356105804443,
+  "std_rating": 1.564440131187439,
+  "min_ratings_per_user": 50,
+  "mean_ratings_per_user": 170.112875,
+  "sparsity": 0.9666772037218413,
+  "rating_distribution": {
+    "1": 3808,
+    "2": 5136,
+    "3": 8983,
+    "4": 22950,
+    "5": 61202,
+    "6": 139784,
+    "7": 300609,
+    "8": 362264,
+    "9": 265526,
+    "10": 190641
+  }
+}

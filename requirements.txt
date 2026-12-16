@@ -1,0 +1,10 @@
+# Catatan: Untuk PyTorch versi CPU pada Windows, install terlebih dahulu dengan:
+# pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch
+pandas
+numpy
+scikit-learn
+matplotlib
+streamlit
+kagglehub
+python-docx
