@@ -1,0 +1,647 @@
+{
+  "1": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1-GCsPm7waJ4kS.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1-OquNCNB6srGe.jpg",
+    "color": "#f16b50"
+  },
+  "5": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5-NozHwXWdNLCz.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/5-VOcSZFepDDhm.jpg",
+    "color": "#f13500"
+  },
+  "19": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx19-gtMC64182sm4.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/19-kJhwsB0Z97tL.jpg",
+    "color": null
+  },
+  "30": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx30-AI1zr74Dh4ye.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/30-gEMoHHIqxDgN.jpg",
+    "color": "#f17843"
+  },
+  "32": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx32-5JYsv0wc122I.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n32-BH9yHJBQqeOa.jpg",
+    "color": "#e46b50"
+  },
+  "33": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx33-PSwfE5B0gejI.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/33-g7HwYRVm0ZkN.jpg",
+    "color": "#e49350"
+  },
+  "44": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx44-MG5I672UbWAy.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/44-C4I2Dy8MMyy0.jpg",
+    "color": "#ffd6bb"
+  },
+  "45": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx45-DEFgZRCxiGmF.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/45-JVUpMKU0HzRW.jpg",
+    "color": "#f16b50"
+  },
+  "53": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx53-GPDXGvbhg4w5.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/53-MTjcQ19CGzYP.jpg",
+    "color": "#6b431a"
+  },
+  "66": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx66-ZqYQWl6LsfeI.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/66-9q6Y6bMBwqrX.jpg",
+    "color": null
+  },
+  "185": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b185-GvXiR8AKTmdn.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/185-Z724xydTic8N.jpg",
+    "color": "#e45043"
+  },
+  "199": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx199-sWefXJvXkDOb.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/199-Sm2RU5PSqw7T.jpg",
+    "color": "#e45d5d"
+  },
+  "205": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx205-7tHVFu6dPBm9.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/205-L7WpOOWUmVjh.jpg",
+    "color": null
+  },
+  "223": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx223-scE5uJfXqqj8.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/223-vyRuUBBYfcUb.jpg",
+    "color": "#e48635"
+  },
+  "245": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx245-NcQAyTipUMeO.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/245-sIPMF9vNDnaJ.jpg",
+    "color": "#e4930d"
+  },
+  "302": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/302-S5gpJhVePiNq.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/302-6lfV0hg7KVj1.jpg",
+    "color": "#e4d65d"
+  },
+  "339": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx339-xF2wp1NQuQ4r.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/339-Lh0tuuwRLRgI.jpg",
+    "color": "#e4a1d6"
+  },
+  "392": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx392-z90299zIvYmx.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/392-nbB6cBnhHOFb.jpg",
+    "color": "#e49343"
+  },
+  "400": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx400-CJ2duQT3dCX1.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/400-rkltKfdzW10w.jpg",
+    "color": "#e4d6ae"
+  },
+  "433": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx433-bU0c8iHxoL2G.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/433-QI4umvr9j0Bv.jpg",
+    "color": "#e49350"
+  },
+  "437": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx437-69NMlXKFeuse.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/437-3yMVTyN7gl2A.jpg",
+    "color": "#1a356b"
+  },
+  "457": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx457-l6cTtNgI9Bi6.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n457-sWOJfqYC7s2I.jpg",
+    "color": "#d6bb78"
+  },
+  "458": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx458-sTHXWuCaQ4ky.jpg",
+    "banner": null,
+    "color": "#fea150"
+  },
+  "486": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx486-xXUgNOEBuxGs.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/486-cDPgzYdzHNEq.jpg",
+    "color": "#f1bb50"
+  },
+  "522": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx522-4Sp8QlrufkG5.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/522-I1641XiLfZ2v.jpg",
+    "color": "#28786b"
+  },
+  "532": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx532-D6yrPcsSxhSE.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/532-EUIf0FtAE9Zl.jpg",
+    "color": "#fed650"
+  },
+  "578": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx578-vU6XcOlb1XFU.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/578.jpg",
+    "color": "#e4bb5d"
+  },
+  "777": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx777-F6547pSAR2Zd.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/777-XzPjBZdSRtDT.jpg",
+    "color": "#e4431a"
+  },
+  "792": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx792-38rjJ2pXILwU.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/792-0FEkS11MeEd6.jpg",
+    "color": "#f1d650"
+  },
+  "813": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx813-ZhnFNOeCU5dQ.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/813-03ZLvWJgR6Wd.jpg",
+    "color": "#e49343"
+  },
+  "820": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx820-x5dNLNFeKb8B.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/820-FcKc3kvg60z8.jpg",
+    "color": "#bb8628"
+  },
+  "851": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx851-iuPWbPLMlUgs.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/851-KdNhkQBeeJv4.jpg",
+    "color": "#e48635"
+  },
+  "877": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx877-6BUYEWp8By8j.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/877-5yVMHXHApFzf.jpg",
+    "color": "#f14386"
+  },
+  "918": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx918-iOaeBVUn4uK7.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/918-bljqHE1PFArH.jpg",
+    "color": "#f1865d"
+  },
+  "949": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx949-LDCFxDufSwTQ.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/949-SeKG5aRhF26j.jpg",
+    "color": "#e4bba1"
+  },
+  "962": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx962-hMxjrjZYObAw.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/962.jpg",
+    "color": "#3586e4"
+  },
+  "967": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/n967-84jNBaInec98.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n967-3NFZ7XmuHhGf.jpg",
+    "color": "#e4a128"
+  },
+  "970": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/970-doUTAQp8zx9m.png",
+    "banner": null,
+    "color": "#f19328"
+  },
+  "976": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b976-UFu2ce0hl6O8.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/976-FHnTU865cxDe.jpg",
+    "color": "#d6ae78"
+  },
+  "986": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx986-AaMvLpNQrRzu.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/986-o1t27LNYyS2q.jpg",
+    "color": "#a16b35"
+  },
+  "1000": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1000-Xpeob9jND2tg.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1000-bRbPiTJ2PAYp.jpg",
+    "color": "#a14328"
+  },
+  "1033": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1033-d5p1pbd5qa4L.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1033-npnaGITec3EV.jpg",
+    "color": "#e4d61a"
+  },
+  "1144": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1144-pN5vygIZrfxQ.jpg",
+    "banner": null,
+    "color": "#28865d"
+  },
+  "1206": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1206-RYljr0DePi1W.jpg",
+    "banner": null,
+    "color": "#bbe443"
+  },
+  "1208": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b1208-EQA4mkdpQ3YI.jpg",
+    "banner": null,
+    "color": "#e4bb5d"
+  },
+  "1210": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1210-2XotjcgqdcaX.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1210-M5oFyKfKm2zT.jpg",
+    "color": "#5dd6e4"
+  },
+  "1249": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1249-RuQ5oY6NQyFq.jpg",
+    "banner": null,
+    "color": "#f1935d"
+  },
+  "1376": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1376-LH3Sw7ZAJMjs.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n1376-cNRyH1lRlXCz.jpg",
+    "color": "#ffd643"
+  },
+  "1426": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1426-DOXCZNxTn7f0.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1426-11KpXpbcFlU0.jpg",
+    "color": "#f1e435"
+  },
+  "1535": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1535-kUgkcrfOrkUM.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1535.jpg",
+    "color": null
+  },
+  "1575": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1575-hsmWM2ydNm1m.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1575.jpg",
+    "color": "#c9d678"
+  },
+  "1689": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1689-rJKhjLEjQHSy.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1689.jpg",
+    "color": "#d6a178"
+  },
+  "1842": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1842-HtJQ2w0taDrN.png",
+    "banner": null,
+    "color": "#5da1d6"
+  },
+  "1846": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1846-R6ZT968xSoSG.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1846-8Aj3XCWZ0KWl.jpg",
+    "color": "#ffc943"
+  },
+  "1921": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1921-YYKPVDPdHXbH.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1921-gAGwBnhbMce1.jpg",
+    "color": "#d6ae1a"
+  },
+  "2001": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2001-XwRnjzGeFWRQ.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2001-3eWhvkau8NV3.jpg",
+    "color": "#f15d35"
+  },
+  "2025": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b2025-ZKVteVzUyFLH.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2025-Fx3ALDmrOulv.jpg",
+    "color": "#a16b28"
+  },
+  "2158": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2158-HQQCVlw2B7iz.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2158-rPFjcos7QEPx.jpg",
+    "color": "#5043e4"
+  },
+  "2251": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2251-tTQoWxVy4472.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2251-FVSbYyJhQPj2.jpg",
+    "color": "#e4bb5d"
+  },
+  "2402": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx2402-hbo1SbfcM5hm.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2402-Uu2lAPxkPUeg.jpg",
+    "color": "#e46b43"
+  },
+  "2559": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2559-JURloxu6nxV8.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2559-Wb2uVa1uES0W.jpg",
+    "color": "#e4935d"
+  },
+  "2761": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx2761-3hWAkJ69gBKL.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2761-SYo9ltVd1OiG.jpg",
+    "color": "#e4785d"
+  },
+  "2811": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/2811.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2811-T6KKtMANmCzM.jpg",
+    "color": "#f1931a"
+  },
+  "2904": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2904-Fet9Q33suC7G.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2904-X71fcvE83n3s.jpg",
+    "color": "#e4bb50"
+  },
+  "2921": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2921-PxFepBRCGD0K.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/2921-8cz7wULNyEgs.jpg",
+    "color": "#f13550"
+  },
+  "3220": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx3220-dnEUsdWopxiU.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/3220-ZdjakVJ2qKyb.jpg",
+    "color": "#e4bb50"
+  },
+  "3449": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx3449-HKeeakgjmtNN.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/3449-qLAzqBfBPlAK.jpg",
+    "color": "#50aee4"
+  },
+  "3701": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx3701-ooD3N9dD2rqa.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/3701-8mD0yBstxxuX.jpg",
+    "color": "#ffd643"
+  },
+  "4107": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx4107-WaS60WNsKZuu.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/4107-AEaJQo7InYJ1.png",
+    "color": "#d6351a"
+  },
+  "4181": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx4181-zUKE7BZC62OF.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/4181.jpg",
+    "color": "#f1e450"
+  },
+  "4282": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx4282-R19YmET0glSZ.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/4282-2UcZq3DUNH9G.jpg",
+    "color": null
+  },
+  "4565": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx4565-FbFYEBTJSPyr.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/4565-Ngb9pZ0nuf8s.png",
+    "color": "#5de4bb"
+  },
+  "5029": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5029-zonyG2k3coLq.png",
+    "banner": null,
+    "color": "#50bbfe"
+  },
+  "5081": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5081-9GocceQ5Z865.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n5081-0Zcn5GOFYHMc.jpg",
+    "color": "#4393e4"
+  },
+  "5114": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5114-nSWCgQlmOMtj.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/5114-q0V5URebphSG.jpg",
+    "color": "#e4c993"
+  },
+  "5205": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5205-kfgpEQI8ERza.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/5205-Xfnek0viLdCj.jpg",
+    "color": "#5093f1"
+  },
+  "5680": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5680-r3AI3Cwfv0Aq.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/5680-Mc9n4eFI4i0Y.jpg",
+    "color": "#e47843"
+  },
+  "5781": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5781-35eEKnvpvri8.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/5781-xCge00jLxES5.jpg",
+    "color": "#d6e486"
+  },
+  "6547": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx6547-SYexAn5aFyss.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/6547-YUUiSjKyxxeQ.jpg",
+    "color": "#5d78f1"
+  },
+  "7311": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx7311-9Mfc1YRHwCCW.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/7311-LkdBCThgXouS.jpg",
+    "color": "#f1d6bb"
+  },
+  "7674": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx7674-J0QHrtN50kzj.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/7674-MRQY8iwj5cEP.jpg",
+    "color": "#e4c935"
+  },
+  "9253": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx9253-tIUXF2gfU8Sg.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n9253-JIhmKgBKsWUN.jpg",
+    "color": "#ffd6ae"
+  },
+  "9756": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx9756-QnUGwlwwnsuN.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/9756-d5M8NffgJJHB.jpg",
+    "color": "#f1c95d"
+  },
+  "10030": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx10030-EsnaZOM25Jcc.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/10030-QiRMSckmsboa.jpg",
+    "color": "#f1e428"
+  },
+  "10087": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx10087-M4Hd9qrHGrXk.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/10087-32MFY9VnJQ7I.jpg",
+    "color": "#e4d65d"
+  },
+  "10408": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx10408-PlKJ6DAyvMk2.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/10408-kZhXe0uVrAd2.jpg",
+    "color": "#93d678"
+  },
+  "10721": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx10721-lNEbDPX24qzn.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/10721-tN8SLwirGDAB.jpg",
+    "color": "#e435a1"
+  },
+  "11111": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx11111-gvvE5bBYsyFo.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11111.jpg",
+    "color": "#e47850"
+  },
+  "11487": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx11487-OVAzmzooxJfv.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11487-VqqPgdGc5h4H.jpg",
+    "color": "#e48628"
+  },
+  "11577": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx11577-rhqsxLOAge4f.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11577.jpg",
+    "color": "#5daee4"
+  },
+  "11741": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx11741-oEy1fJHYm2zJ.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11741-TWwZCgsK5aXh.jpg",
+    "color": "#e4781a"
+  },
+  "11977": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx11977-HxMeU4kjzSnE.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11977-4giVqDJ3qaHX.jpg",
+    "color": "#e4ae43"
+  },
+  "11979": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx11979-oiKvt5UXyREg.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11979-dvw1NNJjvuL7.jpg",
+    "color": "#210854"
+  },
+  "11981": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b11981-koz1IoISs3eU.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11981-kfpR0i6kwMLM.jpg",
+    "color": null
+  },
+  "12355": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx12355-wNsvhEsXEgrH.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/12355.jpg",
+    "color": "#e45d6b"
+  },
+  "12365": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx12365-G5nFzWm2mIwz.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/12365-icejvUdmnD8D.jpg",
+    "color": "#f1a11a"
+  },
+  "12403": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx12403-sAG2FsLFX8bH.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/12403-5u268qIm5jsR.jpg",
+    "color": "#00bbff"
+  },
+  "12431": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx12431-vL6wmxLsTzzS.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/12431-L8FNRD2Ylvei.jpg",
+    "color": null
+  },
+  "12477": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx12477-KtZm8BuvrPYo.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/12477-RngQKNBGkEhp.jpg",
+    "color": "#3586bb"
+  },
+  "13629": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b13629-qSknOUnqexK6.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/13629-xPpvV7g68bWv.jpg",
+    "color": null
+  },
+  "14719": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx14719-VT5dRzTBSZ0w.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/14719-m7Hv2AxcNNjM.jpg",
+    "color": "#e49343"
+  },
+  "14741": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx14741-CGXEIeUe2roA.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/14741-7RMdUd7tVfSu.jpg",
+    "color": "#43a1f1"
+  },
+  "14991": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx14991-JbNHVXm1eFim.jpg",
+    "banner": null,
+    "color": "#e45da1"
+  },
+  "16762": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/16762.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/16762-OSYknXvwmKxI.jpg",
+    "color": "#e4c928"
+  },
+  "17074": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx17074-xMhVAZsEDH66.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/17074-4tGsvEIjba22.jpg",
+    "color": "#43a1e4"
+  },
+  "17121": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx17121-JEuXAtZkz9Nk.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n17121-ddfQA9v0ZiDR.jpg",
+    "color": "#d6bb78"
+  },
+  "17265": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx17265-RyErURYesjJt.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/17265-53eBCC34SKyM.jpg",
+    "color": "#50aee4"
+  },
+  "17389": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx17389-KcR0AiBMuvzg.png",
+    "banner": null,
+    "color": "#e4c9ae"
+  },
+  "20159": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20159-Q4VpDs7q2j3O.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20159-hlRzN7QIuZhT.jpg",
+    "color": "#e49343"
+  },
+  "21329": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20526-PmuD69J3rkDF.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n20526-dNufsuuVojjG.jpg",
+    "color": null
+  },
+  "21939": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20595-HcUeaAnvaUhM.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n20595-y2Snh07wJ00v.jpg",
+    "color": "#f19335"
+  },
+  "22135": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20607-fIOxVISIl0HY.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20607-AYghLMjh7reA.jpg",
+    "color": "#e47843"
+  },
+  "22729": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx20632-Mkgbtvi1kmhD.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20632.jpg",
+    "color": "#e4a150"
+  },
+  "23283": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20661-aCR7QgzDfOSI.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20661-JwMKrCzeSTZ7.png",
+    "color": "#aee4e4"
+  },
+  "24687": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx20752-P5EpEJXWGroz.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n20752-P4PCEkgiAWx4.jpg",
+    "color": "#e4d6a1"
+  },
+  "23755": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20789-Ma5ouSYPkru9.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20789-qwG9GcxIrmVE.jpg",
+    "color": "#e4861a"
+  },
+  "22839": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20831-YaBeemYnckMQ.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20831-Fptaf1xbgELR.png",
+    "color": "#1a6b50"
+  },
+  "21867": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20878-p6VBv7uw1QFV.jpg",
+    "banner": null,
+    "color": "#d6865d"
+  },
+  "24701": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20751-O3XJ9u30y7Qj.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n20751-ipj6JyHGCuol.jpg",
+    "color": null
+  },
+  "26055": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20799-S1eyqBDlx51E.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20799-Fc9I1XG4TWtJ.jpg",
+    "color": "#6b281a"
+  },
+  "27833": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20880-WsvmgSdL8lhP.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20880-iQx5G0gz5n6G.jpg",
+    "color": "#e4c943"
+  },
+  "28625": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20965-tf6Qs6viTyyg.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20965-09OUrGZ3JqD8.jpg",
+    "color": null
+  },
+  "28735": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20972-95dyLz6lkCZ8.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20972-xSI4gHlmzPpK.jpg",
+    "color": "#f1d6bb"
+  },
+  "28805": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20981-D6PAJAOC4jPc.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20981-peP0imJrmtK8.jpg",
+    "color": "#50c9e4"
+  },
+  "28977": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20996-kBEGEGdeK1r7.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20996-gaNJKtjmy3Pf.jpg",
+    "color": "#e45d86"
+  },
+  "28957": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21008-6sn1vYneDtPc.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n21008-pkux60PUKby0.jpg",
+    "color": "#93e4a1"
+  },
+  "31043": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21234-XmqW39aQ9o7O.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21234-7lfSSPoMmwr2.jpg",
+    "color": "#f1a150"
+  },
+  "31297": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21326-Vmunxqzj1umc.jpg",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/n21326-frrcFf02l5kt.jpg",
+    "color": "#f1e4c9"
+  },
+  "32281": {
+    "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21519-SUo3ZQuCbYhJ.png",
+    "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21519-1ayMXgNlmByb.jpg",
+    "color": "#0da1e4"
+  }
+}

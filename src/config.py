@@ -20,6 +20,7 @@ ANIME_RAW_PATH = RAW_DIR / "anime.csv"
 RATING_RAW_PATH = RAW_DIR / "rating.csv"
 RATINGS_FILTERED_PATH = PROCESSED_DIR / "ratings_filtered.csv"
 ANIME_FILTERED_PATH = PROCESSED_DIR / "anime_filtered.csv"
+POSTER_CACHE_PATH = PROCESSED_DIR / "poster_cache.json"
 
 # File model & artefak
 MAPPINGS_PATH = MODELS_DIR / "mappings.pkl"
