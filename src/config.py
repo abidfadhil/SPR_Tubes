@@ -13,7 +13,6 @@ RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 MODELS_DIR = BASE_DIR / "models"
 RESULTS_DIR = BASE_DIR / "results"
-DOCS_DIR = BASE_DIR / "docs"
 
 # File data mentah & hasil preprocessing
 ANIME_RAW_PATH = RAW_DIR / "anime.csv"
@@ -26,14 +25,13 @@ POSTER_CACHE_PATH = PROCESSED_DIR / "poster_cache.json"
 MAPPINGS_PATH = MODELS_DIR / "mappings.pkl"
 FINAL_MODEL_PATH = MODELS_DIR / "ncf_final.pt"
 
-# File hasil evaluasi & laporan
+# File hasil evaluasi
 DATA_STATS_PATH = RESULTS_DIR / "data_stats.json"
 RATING_DIST_PLOT_PATH = RESULTS_DIR / "rating_distribution.png"
 CV_RESULTS_PATH = RESULTS_DIR / "cv_results.csv"
 CV_SUMMARY_PATH = RESULTS_DIR / "cv_summary.csv"
 LOSS_CURVE_PLOT_PATH = RESULTS_DIR / "loss_curve.png"
 METRICS_PLOT_PATH = RESULTS_DIR / "metrics_per_fold.png"
-REPORT_DOCX_PATH = DOCS_DIR / "Laporan_NCF_Anime.docx"
 
 # Informasi dataset Kaggle
 DATASET_SLUG = "CooperUnion/anime-recommendations-database"
@@ -67,7 +65,7 @@ RELEVANCE_THRESHOLD = 8.0
 
 def ensure_directories() -> None:
     """Memastikan seluruh direktori output tersedia."""
-    for directory in [RAW_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR, DOCS_DIR]:
+    for directory in [RAW_DIR, PROCESSED_DIR, MODELS_DIR, RESULTS_DIR]:
         directory.mkdir(parents=True, exist_ok=True)
 
 

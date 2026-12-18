@@ -28,10 +28,11 @@ Langkah mencari dan mengunduh secara manual:
 
 ```text
 TUBES_SPR/
-├── app.py                  # Antarmuka web Streamlit
-├── generate_report.py      # Membuat laporan docs/Laporan_NCF_Anime.docx
+├── app.py                  # Antarmuka web Streamlit RAJAKUH (Horizontal Carousel + Detail Anime)
 ├── requirements.txt        # Daftar pustaka Python
 ├── .gitignore
+├── .streamlit/
+│   └── config.toml         # Tema gelap Netflix untuk Streamlit
 ├── src/
 │   ├── config.py           # Konfigurasi path, seed, dan hiperparameter
 │   ├── download_data.py    # Unduh & verifikasi dataset Kaggle
@@ -41,15 +42,15 @@ TUBES_SPR/
 │   ├── train_utils.py      # Dataset, loop training, dan prediksi batch
 │   ├── cross_validate.py   # Evaluasi 5-Fold Cross Validation & grafik
 │   ├── train_final.py      # Pelatihan model final untuk antarmuka UI
-│   └── recommend.py        # Inferensi rekomendasi Top-N untuk active user
+│   ├── recommend.py        # Inferensi rekomendasi Top-N, genre favorit, & anime serupa
+│   └── posters.py          # Pengambil & cache poster, banner, serta sinopsis anime
 ├── tests/
 │   └── test_app.py         # Pengujian UI Streamlit secara headless (AppTest)
 ├── data/
 │   ├── raw/                # anime.csv & rating.csv (tidak di-commit)
-│   └── processed/          # ratings_filtered.csv & anime_filtered.csv
+│   └── processed/          # ratings_filtered.csv, anime_filtered.csv, & poster_cache.json
 ├── models/                 # mappings.pkl & ncf_final.pt
-├── results/                # data_stats.json, cv_results.csv, cv_summary.csv, & grafik PNG
-└── docs/                   # Laporan_NCF_Anime.docx
+└── results/                # data_stats.json, cv_results.csv, cv_summary.csv, & grafik PNG
 ```
 
 ---
@@ -70,7 +71,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 # 3. Instal dependensi lainnya
-.\.venv\Scripts\python.exe -m pip install pandas numpy scikit-learn matplotlib streamlit kagglehub python-docx
+.\.venv\Scripts\python.exe -m pip install pandas numpy scikit-learn matplotlib streamlit kagglehub requests
 ```
 
 ---
@@ -95,10 +96,7 @@ Jalankan perintah berikut secara berurutan dari root folder proyek:
 # 5. Jalankan pengujian UI otomatis (opsional verifikasi)
 .\.venv\Scripts\python.exe tests\test_app.py
 
-# 6. Buat draf laporan Word (.docx)
-.\.venv\Scripts\python.exe generate_report.py
-
-# 7. Jalankan antarmuka web Streamlit
+# 6. Jalankan antarmuka web Streamlit
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
