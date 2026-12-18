@@ -280,3 +280,71 @@ def get_anime_detail_scores(
             actual_rating = float(user_row.iloc[0]["rating"])
 
     return {"pred_rating": pred_rating, "actual_rating": actual_rating}
+
+
+def recommend_by_favorite_genre(
+    user_id: int,
+    exclude_anime_ids: Optional[List[int]] = None,
+    n: int = 10,
+    artifacts: Optional[Tuple[NeuMF, Dict, pd.DataFrame, pd.DataFrame]] = None,
+) -> Tuple[str, pd.DataFrame]:
+    """Menemukan genre favorit Active User lalu merekomendasikan Top-N anime belum ditonton di genre tersebut."""
+    if artifacts is None:
+        artifacts = load_artifacts()
+    model, mappings, anime_df, ratings_df = artifacts
+
+    user_id = int(user_id)
+    user2idx = mappings["user2idx"]
+    if user_id not in user2idx:
+        raise ValueError(f"User ID {user_id} bukan merupakan user aktif pada dataset terlatih.")
+
+    user_idx = user2idx[user_id]
+    user_rows = ratings_df[ratings_df["user_idx"] == user_idx].copy()
+    rated_item_indices = set(user_rows["item_idx"].astype(int).tolist())
+
+    # Hitung genre terfavorit berdasarkan rating tinggi (>= 8, atau seluruh riwayat user)
+    high_rated = user_rows[user_rows["rating"] >= 8.0]
+    source_rows = high_rated if len(high_rated) >= 5 else user_rows
+    merged = source_rows.merge(anime_df[["anime_id", "genre"]], on="anime_id", how="left")
+
+    genre_scores: Dict[str, float] = {}
+    for _, r in merged.iterrows():
+        score_w = float(r["rating"])
+        for g in _parse_genre_set(r["genre"]):
+            genre_scores[g] = genre_scores.get(g, 0.0) + score_w
+
+    ranked_genres = [
+        g for g, _ in sorted(genre_scores.items(), key=lambda x: x[1], reverse=True)
+    ]
+    fav_genre = ranked_genres[0] if ranked_genres else "Action"
+
+    exclude_set = {int(aid) for aid in (exclude_anime_ids or [])}
+    unseen_df = anime_df[
+        (~anime_df["item_idx"].isin(rated_item_indices))
+        & (~anime_df["anime_id"].isin(exclude_set))
+    ].copy()
+
+    # Saring anime yang mengandung genre favorit (fallback ke 2 genre teratas jika kurang dari n)
+    fav_mask = unseen_df["genre"].apply(lambda val: fav_genre in _parse_genre_set(val))
+    candidates_df = unseen_df[fav_mask].copy()
+    genre_label = fav_genre
+    if len(candidates_df) < n and len(ranked_genres) >= 2:
+        top2 = set(ranked_genres[:2])
+        fav_mask_2 = unseen_df["genre"].apply(lambda val: bool(top2 & _parse_genre_set(val)))
+        candidates_df = unseen_df[fav_mask_2].copy()
+        genre_label = f"{ranked_genres[0]} & {ranked_genres[1]}"
+    if candidates_df.empty:
+        candidates_df = unseen_df.copy()
+
+    item_arr = candidates_df["item_idx"].to_numpy(dtype=np.int64)
+    user_arr = np.full(len(item_arr), user_idx, dtype=np.int64)
+    candidates_df["pred_rating"] = np.round(predict(model, user_arr, item_arr), 3)
+
+    top_df = candidates_df.sort_values(
+        by=["pred_rating", "rating", "members"], ascending=[False, False, False]
+    ).head(n)
+    top_df = top_df.reset_index(drop=True)
+    top_df.insert(0, "rank", range(1, len(top_df) + 1))
+
+    cols = ["rank", "anime_id", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+    return genre_label, top_df[cols]

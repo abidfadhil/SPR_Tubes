@@ -24,6 +24,7 @@ from src.recommend import (
     get_user_stats,
     load_artifacts,
     recommend,
+    recommend_by_favorite_genre,
     recommend_similar_by_genre,
 )
 
@@ -417,6 +418,22 @@ def _inject_netflix_css() -> None:
         .nf-section-head.purple {
             border-left-color: #A855F7;
         }
+        .nf-section-head.cyan {
+            border-left-color: #06B6D4;
+        }
+        .nf-genre-pill-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: linear-gradient(135deg, #0891B2 0%, #2563EB 100%);
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 5px;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+        }
         .nf-section-title {
             font-size: 1.32rem;
             font-weight: 800;
@@ -779,6 +796,66 @@ def _render_history_carousel(
               <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
               <div class="nf-poster-grad"></div>
               <div class="nf-score-badge gold">★ User {user_rating}</div>
+              <div class="nf-hover-cta">Detail →</div>
+            </div>
+            <div class="nf-card-body">
+              <div class="nf-card-title">{title}</div>
+              <div class="nf-card-meta">{anime_type} • {episodes} • MAL {mal_score}</div>
+              <div class="nf-card-genres">{genres_html}</div>
+            </div>
+          </div>
+        </a>
+        """
+        cards_html.append(card)
+
+    _render_html(
+        '<div class="nf-carousel-hint">◀ Geser ke kanan/kiri • Klik poster untuk melihat deskripsi &amp; rekomendasi anime serupa ▶</div>'
+        f'<div class="nf-carousel">{"".join(cards_html)}</div>'
+    )
+
+
+def _render_favorite_genre_carousel(
+    genre_df: pd.DataFrame,
+    genre_label: str,
+    posters_map: Dict[int, Dict[str, Optional[str]]],
+    user_id: int,
+    top_n: int,
+) -> None:
+    """Merender Horizontal Carousel pilihan anime terbaik di genre favorit Active User."""
+    highlight_genres = {g.strip() for g in genre_label.split("&") if g.strip()}
+    cards_html = []
+    for _, row in genre_df.iterrows():
+        aid = int(row["anime_id"])
+        raw_title = str(row["name"])
+        title = html.escape(raw_title)
+        pinfo = posters_map.get(aid) or {}
+        poster_url = pinfo.get("poster") or fallback_poster_data_uri(
+            raw_title, pinfo.get("color") or "#0891B2"
+        )
+        pred_score = _format_rating(row["pred_rating"])
+        mal_score = _format_rating(row["rating"])
+        anime_type = html.escape(str(row["type"]) if pd.notna(row["type"]) else "Anime")
+        episodes = html.escape(_format_episodes(row["episodes"]))
+
+        all_genres = _format_genres(row["genre"], max_tags=5)
+        matched = [g for g in all_genres if g in highlight_genres]
+        others = [g for g in all_genres if g not in highlight_genres]
+        display_genres = (matched + others)[:3]
+        genres_html = "".join(
+            f'<span class="nf-mini-tag{" match" if g in highlight_genres else ""}">{html.escape(g)}</span>'
+            for g in display_genres
+        )
+        href = _build_detail_href(aid, user_id, top_n)
+        short_badge = html.escape(genre_label.split("&")[0].strip())
+
+        card = f"""
+        <a class="nf-card-link" href="{href}" target="_self" title="Klik untuk melihat detail {title}">
+          <div class="nf-card">
+            <div class="nf-poster-wrap">
+              <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
+              <div class="nf-poster-grad"></div>
+              <div class="nf-genre-pill-badge">🎭 {short_badge}</div>
+              <div class="nf-score-badge">★ {pred_score}</div>
               <div class="nf-hover-cta">Detail →</div>
             </div>
             <div class="nf-card-body">
@@ -1200,14 +1277,24 @@ def main() -> None:
         )
         return
 
-    # Ambil statistik, riwayat, rekomendasi, dan poster
+    # Ambil statistik, riwayat, rekomendasi Top-N, rekomendasi genre favorit, dan poster
     user_stats = get_user_stats(user_id_int, ratings_df=ratings_df)
     history_df = get_history(user_id_int, n=10, ratings_df=ratings_df, anime_df=anime_df)
     rec_df = recommend(user_id_int, n=top_n, artifacts=artifacts)
+    fav_genre_label, fav_genre_df = recommend_by_favorite_genre(
+        user_id=user_id_int,
+        exclude_anime_ids=rec_df["anime_id"].astype(int).tolist(),
+        n=10,
+        artifacts=artifacts,
+    )
 
     all_ids = tuple(
         int(x)
-        for x in pd.concat([rec_df["anime_id"], history_df["anime_id"]]).drop_duplicates().tolist()
+        for x in pd.concat(
+            [rec_df["anime_id"], fav_genre_df["anime_id"], history_df["anime_id"]]
+        )
+        .drop_duplicates()
+        .tolist()
     )
     with st.spinner("Memuat poster anime..."):
         posters_map = get_cached_posters(all_ids)
@@ -1303,7 +1390,41 @@ def main() -> None:
     with st.expander(f"📋 Lihat Tabel Detail Top-{len(rec_df)} Rekomendasi"):
         st.dataframe(rec_display, width="stretch", hide_index=True)
 
-    # 3. Horizontal Carousel Riwayat Anime Favorit User
+    # 3. Horizontal Carousel Baris ke-2: Pilihan Terbaik di Genre Favorit User
+    _render_html(
+        f"""
+        <div class="nf-section-head cyan">
+          <div class="nf-section-title">🎭 Pilihan Terbaik di Genre Favoritmu: {html.escape(fav_genre_label)}</div>
+          <div class="nf-section-sub">Horizontal Carousel • Top {len(fav_genre_df)} anime {html.escape(fav_genre_label)} yang belum ditonton (diurutkan oleh NCF, di luar Top {len(rec_df)} di atas)</div>
+        </div>
+        """
+    )
+    _render_favorite_genre_carousel(
+        fav_genre_df,
+        fav_genre_label,
+        posters_map,
+        user_id=user_id_int,
+        top_n=top_n,
+    )
+
+    fav_display = fav_genre_df[
+        ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+    ].rename(
+        columns={
+            "rank": "Peringkat",
+            "name": "Judul",
+            "genre": "Genre",
+            "type": "Tipe",
+            "episodes": "Episode",
+            "rating": "Rating Rata-rata",
+            "members": "Members",
+            "pred_rating": "Prediksi Rating",
+        }
+    )
+    with st.expander(f"📋 Lihat Tabel Detail Pilihan Genre {fav_genre_label}"):
+        st.dataframe(fav_display, width="stretch", hide_index=True)
+
+    # 4. Horizontal Carousel Baris ke-3: Riwayat Anime Favorit User
     _render_html(
         f"""
         <div class="nf-section-head gold">

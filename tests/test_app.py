@@ -9,7 +9,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.recommend import active_users, get_anime_detail_scores, load_artifacts, recommend, recommend_similar_by_genre
+from src.recommend import (
+    active_users,
+    get_anime_detail_scores,
+    load_artifacts,
+    recommend,
+    recommend_by_favorite_genre,
+    recommend_similar_by_genre,
+)
 
 
 def _assert_clean_html(at: AppTest) -> None:
@@ -36,6 +43,12 @@ def test_recommend_and_detail_logic() -> None:
     assert target_aid not in set(sim["anime_id"].astype(int)), "Anime sumber tidak boleh muncul ulang."
     assert (sim["genre_match_pct"] > 0).all(), "Semua anime serupa harus memiliki kecocokan genre > 0%."
 
+    top10_ids = recommend(uid, 10, arts)["anime_id"].astype(int).tolist()
+    fav_genre, fav_df = recommend_by_favorite_genre(uid, exclude_anime_ids=top10_ids, n=10, artifacts=arts)
+    assert fav_genre, "Genre favorit user tidak boleh kosong."
+    assert len(fav_df) == 10, "Baris genre favorit harus mengembalikan 10 anime."
+    assert set(fav_df["anime_id"].astype(int)).isdisjoint(set(top10_ids)), "Baris genre favorit tidak boleh duplikat dengan Top 10."
+
 
 def test_streamlit_app() -> None:
     """Menguji Beranda Horizontal Carousel, Halaman Detail Film + Deskripsi + Serupa, ganti user, & ID tidak valid."""
@@ -50,10 +63,11 @@ def test_streamlit_app() -> None:
     at = AppTest.from_file(str(PROJECT_ROOT / "app.py"), default_timeout=120).run()
     assert not at.exception, f"Aplikasi error saat startup: {at.exception}"
     assert len(at.error) == 0, f"Muncul pesan error tak terduga: {at.error}"
-    assert len(at.dataframe) >= 2, "Tabel detail rekomendasi dan riwayat harus tersedia."
+    assert len(at.dataframe) >= 3, "Tabel detail untuk 3 baris film harus tersedia."
     all_md = "\n".join(m.value for m in at.markdown)
     assert "RAJAKUH" in all_md, "Logo web RAJAKUH harus tampil."
-    assert "nf-carousel" in all_md, "Tampilan harus menggunakan Horizontal Carousel."
+    assert all_md.count('<div class="nf-carousel">') == 3, "Beranda harus menampilkan tepat 3 baris Horizontal Carousel."
+    assert "Pilihan Terbaik di Genre Favoritmu" in all_md, "Baris genre favorit harus tampil."
     assert f"Active User #{first_valid_id}" in all_md, "Identitas Active User default harus tampil."
     assert "TOP #1" in all_md and "TOP #10" in all_md, "Peringkat Top #1 sampai #10 harus tampil."
     assert f"?anime={top1_aid}" in all_md, "Poster harus memuat link menuju halaman detail anime."
