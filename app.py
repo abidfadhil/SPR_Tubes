@@ -1158,42 +1158,131 @@ def _render_anime_detail_view(
     """
     _render_html(detail_banner_html)
 
-    # Panel Beri Rating cepat langsung dari Halaman Detail untuk masuk ke Pola Rating NCF
+    # Fitur Rating Bintang (1-5 ★) tepat di bawah deskripsi -> hasil rekomendasi NCF langsung muncul di bawahnya
     live_ratings: Dict[int, float] = st.session_state.setdefault("live_ratings", {})
-    existing_live_score = int(round(live_ratings[int(anime_id)])) if int(anime_id) in live_ratings else 9
+    star_widget_key = f"detail_star_{int(anime_id)}"
+    if star_widget_key not in st.session_state and int(anime_id) in live_ratings:
+        st.session_state[star_widget_key] = max(
+            0, min(4, int(round(float(live_ratings[int(anime_id)]) / 2.0)) - 1)
+        )
+
     _render_html(
         f"""
         <div class="nf-detail-rate-bar">
-          <div style="font-size:0.95rem; font-weight:800; color:#FFFFFF;">
-            ⭐ Beri Rating untuk "{title}" (Masuk ke Pola Rating NCF Kamu)
+          <div style="font-size:1.02rem; font-weight:800; color:#FFFFFF;">
+            ⭐ Beri Rating Bintang untuk "{title}"
           </div>
-          <div style="font-size:0.82rem; color:#B3B3B3; margin-top:2px;">
-            Rating yang kamu simpan di sini langsung dipakai model <b>NeuMF (NCF)</b> di tab <i>Pola Rating Kamu</i> pada Beranda untuk menghitung rekomendasi baru.
+          <div style="font-size:0.84rem; color:#BDBDBD; margin-top:3px;">
+            Klik bintang <b>1 sampai 5 ★</b> di bawah ini — sistem akan langsung memprediksi dan memunculkan rekomendasi anime dengan metode <b>NCF (NeuMF)</b> tepat di bawahnya!
           </div>
         </div>
         """
     )
-    d_col1, d_col2 = st.columns([3, 1], vertical_alignment="bottom")
-    with d_col1:
-        detail_score = st.slider(
-            "Pilih skor rating (1 = Tidak Suka, 10 = Sangat Suka):",
-            min_value=1,
-            max_value=10,
-            value=existing_live_score,
-            step=1,
-            key=f"detail_rate_slider_{int(anime_id)}",
+
+    star_col, reset_col = st.columns([3.5, 1], vertical_alignment="center")
+    with star_col:
+        star_idx = st.feedback("stars", key=star_widget_key)
+    with reset_col:
+        if live_ratings:
+            if st.button("↺ Reset Rating", key=f"reset_detail_rating_{int(anime_id)}", width="stretch"):
+                st.session_state["live_ratings"] = {}
+                st.session_state.pop(star_widget_key, None)
+                st.query_params.pop("r", None)
+                st.rerun()
+
+    star_labels = {
+        1: ("Tidak Suka", 2.0),
+        2: ("Kurang Suka", 4.0),
+        3: ("Cukup Suka", 6.0),
+        4: ("Suka", 8.0),
+        5: ("Sangat Suka!", 10.0),
+    }
+
+    if star_idx is not None:
+        stars_val = int(star_idx) + 1
+        label_txt, score_10 = star_labels[stars_val]
+        live_ratings[int(anime_id)] = score_10
+        st.session_state["live_ratings"] = live_ratings
+        st.query_params["r"] = _encode_live_ratings(live_ratings)
+        stars_visual = "★" * stars_val + "☆" * (5 - stars_val)
+        _render_html(
+            f"""
+            <div style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.48); border-radius: 9px; padding: 0.6rem 0.95rem; margin: 0.35rem 0 0.8rem 0;">
+              <span style="color:#FBBF24; font-weight:800; font-size:0.96rem;">{stars_visual} ({stars_val}/5 — {label_txt})</span>
+              <span style="color:#D4D4D4; font-size:0.84rem; margin-left:8px;">• Tersimpan ke pola rating NCF (setara skor {int(score_10)}/10)</span>
+            </div>
+            """
         )
-    with d_col2:
-        if st.button(f"💾 Simpan Rating ({detail_score}/10)", type="primary", width="stretch"):
-            live_ratings[int(anime_id)] = float(detail_score)
-            st.session_state["live_ratings"] = live_ratings
-            st.query_params["r"] = _encode_live_ratings(live_ratings)
-            st.success(
-                f'Rating **{detail_score}/10** untuk "{raw_title}" tersimpan ke Pola Rating NCF ({len(live_ratings)} anime dinilai)! '
-                f'Klik **← Kembali ke Beranda RAJAKUH** lalu buka tab **⭐ Pola Rating Kamu → Rekomendasi NCF**.'
+    else:
+        _render_html(
+            """
+            <div style="background:#1A1A1A; border:1px dashed #3A3A3A; border-radius:9px; padding:0.75rem 1rem; color:#B3B3B3; font-size:0.86rem; margin:0.35rem 0 0.9rem 0;">
+              👆 Klik <b>bintang 1–5 ★</b> di atas untuk memberi rating — rekomendasi anime dari metode <b>NCF (NeuMF)</b> akan langsung muncul otomatis di bawah ini!
+            </div>
+            """
+        )
+
+    # Hasil Rekomendasi Metode NCF langsung muncul di bawah bintang begitu ada rating!
+    if live_ratings:
+        anime_lookup = anime_df.set_index("anime_id")
+        chips_html = "".join(
+            f'<span class="nf-rate-chip{" low" if sc <= 4 else ""}">'
+            f'{html.escape(str(anime_lookup.loc[aid, "name"]))} '
+            f'<b>{"★" * max(1, min(5, int(round(sc / 2.0))))}</b></span>'
+            for aid, sc in live_ratings.items()
+            if aid in anime_lookup.index
+        )
+        with st.spinner("Menghitung rekomendasi metode NCF (NeuMF) berdasarkan rating bintangmu..."):
+            ncf_rated_df = recommend_from_live_ratings(
+                live_ratings=live_ratings,
+                user_id=user_id,
+                mode="custom_only",
+                n=10,
+                artifacts=artifacts,
             )
 
-    # Tepat di bawah deskripsi: Horizontal Carousel Anime Serupa Berdasarkan Genre ("More Like This")
+        if not ncf_rated_df.empty:
+            ncf_ids = tuple(int(x) for x in ncf_rated_df["anime_id"].tolist())
+            ncf_titles = tuple(
+                (int(r["anime_id"]), str(r["name"])) for _, r in ncf_rated_df.iterrows()
+            )
+            with st.spinner("Memuat poster rekomendasi NCF..."):
+                ncf_posters = get_cached_posters(ncf_ids, titles_pairs=ncf_titles)
+
+            _render_html(
+                f"""
+                <div class="nf-section-head">
+                  <div class="nf-section-title">🔥 Rekomendasi Anime Metode NCF (Berdasarkan Rating Bintangmu)</div>
+                  <div class="nf-section-sub">Adaptasi embedding NeuMF (GMF + MLP) dari {len(live_ratings)} anime yang kamu beri rating bintang • Diurutkan dari Prediksi NCF Tertinggi</div>
+                </div>
+                <div class="nf-rate-chips">{chips_html}</div>
+                """
+            )
+            _render_recommendation_carousel(
+                ncf_rated_df,
+                ncf_posters,
+                user_id=user_id,
+                top_n=top_n,
+            )
+
+            ncf_rated_display = ncf_rated_df[
+                ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+            ].rename(
+                columns={
+                    "rank": "Peringkat",
+                    "name": "Judul",
+                    "genre": "Genre",
+                    "type": "Tipe",
+                    "episodes": "Episode",
+                    "rating": "Rating MAL",
+                    "members": "Members",
+                    "pred_rating": "Prediksi NCF",
+                }
+            )
+            with st.expander("📋 Lihat Tabel Detail Rekomendasi NCF Berdasarkan Rating Bintangmu"):
+                st.dataframe(ncf_rated_display, width="stretch", hide_index=True)
+
+    # Horizontal Carousel Anime Serupa Berdasarkan Genre ("More Like This")
     sim_df = recommend_similar_by_genre(
         anime_id=int(anime_id),
         user_id=user_id,
@@ -1241,289 +1330,6 @@ def _render_anime_detail_view(
     )
     with st.expander(f'📋 Lihat Tabel Detail Anime Serupa untuk "{raw_title}"'):
         st.dataframe(sim_display, width="stretch", hide_index=True)
-
-
-def _apply_preset_ratings(anime_df: pd.DataFrame, preset_map: Dict[str, float]) -> None:
-    """Mengisi contoh pola rating cepat untuk demo langsung metode NCF."""
-    lookup = dict(zip(anime_df["name"].astype(str), anime_df["anime_id"].astype(int)))
-    new_ratings: Dict[int, float] = {}
-    for title_name, score in preset_map.items():
-        if title_name in lookup:
-            new_ratings[int(lookup[title_name])] = float(score)
-    st.session_state["live_ratings"] = new_ratings
-    if new_ratings:
-        st.query_params["r"] = _encode_live_ratings(new_ratings)
-
-
-def _clear_live_ratings() -> None:
-    """Menghapus seluruh pola rating sesi saat ini."""
-    st.session_state["live_ratings"] = {}
-    st.query_params.pop("r", None)
-
-
-def _render_live_rating_ncf_tab(
-    active_uid: int,
-    top_n: int,
-    valid_users_set: set,
-    artifacts,
-) -> None:
-    """Merender Tab Pola Rating interaktif -> Rekomendasi Anime dengan metode NCF (Online NeuMF Adaptation)."""
-    _, _, anime_df, _ = artifacts
-    live_ratings: Dict[int, float] = st.session_state.setdefault("live_ratings", {})
-
-    _render_html(
-        """
-        <div class="nf-pattern-box">
-          <div class="nf-pattern-title">⭐ Pola Rating Kamu → Rekomendasi Langsung Menggunakan Metode NCF (NeuMF)</div>
-          <div class="nf-pattern-desc">
-            Beri rating (skala <b>1–10</b>) pada beberapa judul anime di bawah ini (atau coba tombol preset demo).
-            Model <b>Neural Collaborative Filtering (NeuMF = GMF + MLP)</b> akan langsung menyesuaikan vektor <i>embedding</i> user
-            berdasarkan pola rating yang kamu masukkan, lalu memprediksi <b>Top-N anime terbaik</b> secara real-time!
-          </div>
-        </div>
-        """
-    )
-
-    catalog_sorted = anime_df.sort_values(by=["members", "rating"], ascending=[False, False])
-    anime_lookup = anime_df.set_index("anime_id")
-    popular_ids = catalog_sorted["anime_id"].astype(int).tolist()
-
-    # Tombol preset demo cepat & reset
-    p_col1, p_col2, p_col3 = st.columns(3)
-    p_col1.button(
-        "⚡ Contoh Pola Rating: Action / Shounen",
-        key="preset_action_btn",
-        on_click=_apply_preset_ratings,
-        args=(
-            anime_df,
-            {
-                "Naruto": 10.0,
-                "Fullmetal Alchemist: Brotherhood": 10.0,
-                "Hunter x Hunter (2011)": 9.0,
-                "Clannad": 4.0,
-            },
-        ),
-        width="stretch",
-    )
-    p_col2.button(
-        "⚡ Contoh Pola Rating: Romance / Drama",
-        key="preset_romance_btn",
-        on_click=_apply_preset_ratings,
-        args=(
-            anime_df,
-            {
-                "Clannad: After Story": 10.0,
-                "Toradora!": 9.0,
-                "Shigatsu wa Kimi no Uso": 10.0,
-                "Naruto": 4.0,
-            },
-        ),
-        width="stretch",
-    )
-    p_col3.button(
-        "↺ Reset Semua Pola Rating",
-        key="reset_live_ratings_btn",
-        on_click=_clear_live_ratings,
-        disabled=(len(live_ratings) == 0),
-        width="stretch",
-    )
-
-    st.write("")
-    col_pick, col_score = st.columns([1.4, 1], gap="large")
-    with col_pick:
-        chosen_rate_id = st.selectbox(
-            "Pilih atau cari anime yang ingin kamu beri rating (5.105 judul):",
-            options=popular_ids,
-            format_func=lambda aid: (
-                f"{anime_lookup.loc[aid, 'name']} "
-                f"({', '.join(_format_genres(anime_lookup.loc[aid, 'genre'], max_tags=2))})"
-                + (f" — [Sudah dirating: {int(live_ratings[aid])}/10]" if aid in live_ratings else "")
-            ),
-            key="live_ncf_anime_select",
-        )
-        sel_row = anime_lookup.loc[chosen_rate_id]
-        sel_poster_info = (
-            get_cached_posters(
-                (int(chosen_rate_id),),
-                titles_pairs=((int(chosen_rate_id), str(sel_row["name"])),),
-            ).get(int(chosen_rate_id))
-            or {}
-        )
-        sel_poster_url = sel_poster_info.get("poster") or fallback_poster_data_uri(
-            str(sel_row["name"]), sel_poster_info.get("color") or "#F59E0B"
-        )
-        sel_genres_html = "".join(
-            f'<span class="nf-mini-tag">{html.escape(g)}</span>'
-            for g in _format_genres(sel_row["genre"], max_tags=4)
-        )
-        _render_html(
-            f"""
-            <div class="nf-rate-preview">
-              <img class="nf-rate-poster" src="{html.escape(sel_poster_url, quote=True)}" alt="{html.escape(str(sel_row['name']))}" />
-              <div>
-                <div style="font-size:0.98rem; font-weight:800; color:#FFFFFF; margin-bottom:3px;">{html.escape(str(sel_row['name']))}</div>
-                <div style="font-size:0.79rem; color:#A3A3A3; margin-bottom:6px;">
-                  {html.escape(str(sel_row['type']) if pd.notna(sel_row['type']) else 'Anime')} •
-                  {html.escape(_format_episodes(sel_row['episodes']))} •
-                  MAL ★ {_format_rating(sel_row['rating'])}
-                </div>
-                <div class="nf-card-genres">{sel_genres_html}</div>
-              </div>
-            </div>
-            """
-        )
-
-    with col_score:
-        default_slider_val = int(round(live_ratings[int(chosen_rate_id)])) if int(chosen_rate_id) in live_ratings else 9
-        chosen_score = st.slider(
-            "Skor Rating Kamu (1 – 10):",
-            min_value=1,
-            max_value=10,
-            value=default_slider_val,
-            step=1,
-            key=f"live_ncf_score_slider_{int(chosen_rate_id)}",
-        )
-        score_desc = (
-            "Sangat Suka!" if chosen_score >= 9
-            else "Suka" if chosen_score >= 7
-            else "Cukup / Biasa" if chosen_score >= 5
-            else "Kurang Suka"
-        )
-        st.caption(f"Penilaian: **★ {chosen_score}/10 ({score_desc})**")
-        if st.button("➕ Simpan Rating & Hitung Rekomendasi NCF", type="primary", width="stretch"):
-            live_ratings[int(chosen_rate_id)] = float(chosen_score)
-            st.session_state["live_ratings"] = live_ratings
-            st.query_params["r"] = _encode_live_ratings(live_ratings)
-            st.rerun()
-
-        if int(chosen_rate_id) in live_ratings:
-            if st.button("🗑 Hapus Rating Anime Ini", width="stretch"):
-                live_ratings.pop(int(chosen_rate_id), None)
-                st.session_state["live_ratings"] = live_ratings
-                if live_ratings:
-                    st.query_params["r"] = _encode_live_ratings(live_ratings)
-                else:
-                    st.query_params.pop("r", None)
-                st.rerun()
-
-    # Jika belum ada pola rating
-    if not live_ratings:
-        _render_html(
-            """
-            <div class="nf-empty-pattern">
-              <div style="font-size:1.05rem; font-weight:800; color:#FFFFFF; margin-bottom:6px;">
-                Belum Ada Pola Rating yang Dimasukkan
-              </div>
-              Pilih minimal 1–3 anime di atas (atau klik tombol <b>⚡ Contoh Pola Rating</b>) lalu klik
-              <b>➕ Simpan Rating &amp; Hitung Rekomendasi NCF</b> untuk melihat model <b>NeuMF</b> menyarankan anime secara langsung!
-            </div>
-            """
-        )
-        return
-
-    # Tampilkan ringkasan Pola Rating Kamu
-    scores_vals = list(live_ratings.values())
-    chips_html = "".join(
-        f'<span class="nf-rate-chip{" low" if sc <= 5 else ""}">'
-        f'{html.escape(str(anime_lookup.loc[aid, "name"]))} <b>★ {int(round(sc))}/10</b></span>'
-        for aid, sc in live_ratings.items()
-        if aid in anime_lookup.index
-    )
-    _render_html(
-        f"""
-        <div class="nf-section-head gold">
-          <div class="nf-section-title">📋 Pola Rating Kamu ({len(live_ratings)} Anime • Rata-rata ★ {sum(scores_vals)/len(scores_vals):.2f}/10)</div>
-          <div class="nf-section-sub">Model NeuMF mempelajari pola rating tinggi &amp; rendah di bawah ini untuk memprediksi rekomendasi</div>
-        </div>
-        <div class="nf-rate-chips">{chips_html}</div>
-        """
-    )
-
-    # Mode NCF & slider jumlah rekomendasi
-    m_col1, m_col2 = st.columns([1.6, 1])
-    with m_col1:
-        can_combine = active_uid in valid_users_set
-        mode_options = (
-            [
-                "Murni dari Pola Rating Baru (Adaptasi NeuMF)",
-                f"Gabungkan dengan Riwayat Active User #{active_uid}",
-            ]
-            if can_combine
-            else ["Murni dari Pola Rating Baru (Adaptasi NeuMF)"]
-        )
-        selected_mode_label = st.radio(
-            "Mode Perhitungan NCF:",
-            options=mode_options,
-            horizontal=True,
-            key="live_ncf_mode_radio",
-        )
-        ncf_mode = "active_user" if selected_mode_label.startswith("Gabungkan") else "custom_only"
-
-    with m_col2:
-        live_top_n = st.slider(
-            "Jumlah Rekomendasi NCF:",
-            min_value=5,
-            max_value=20,
-            value=int(top_n),
-            step=1,
-            key="live_ncf_top_n",
-        )
-
-    # Jalankan adaptasi embedding NeuMF & prediksi Top-N
-    with st.spinner("Mengadaptasi vektor embedding NeuMF (GMF + MLP) berdasarkan pola ratingmu..."):
-        live_rec_df = recommend_from_live_ratings(
-            live_ratings=live_ratings,
-            user_id=active_uid if ncf_mode == "active_user" else None,
-            mode=ncf_mode,
-            n=live_top_n,
-            artifacts=artifacts,
-        )
-
-    if live_rec_df.empty:
-        st.warning("Tidak ada kandidat anime tersisa untuk direkomendasikan.")
-        return
-
-    live_ids = tuple(int(x) for x in live_rec_df["anime_id"].tolist())
-    live_titles = tuple((int(r["anime_id"]), str(r["name"])) for _, r in live_rec_df.iterrows())
-    with st.spinner("Memuat poster rekomendasi NCF..."):
-        live_posters = get_cached_posters(live_ids, titles_pairs=live_titles)
-
-    mode_sub = (
-        f"Adaptasi NeuMF murni dari {len(live_ratings)} pola rating yang baru kamu masukkan"
-        if ncf_mode == "custom_only"
-        else f"Fine-tuning embedding Active User #{active_uid} + {len(live_ratings)} rating barumu"
-    )
-    _render_html(
-        f"""
-        <div class="nf-section-head">
-          <div class="nf-section-title">🔥 Top {len(live_rec_df)} Anime Disarankan Metode NCF (Berdasarkan Pola Ratingmu)</div>
-          <div class="nf-section-sub">Horizontal Carousel • {mode_sub} • Diurutkan dari Prediksi Rating NCF Tertinggi</div>
-        </div>
-        """
-    )
-    _render_recommendation_carousel(
-        live_rec_df,
-        live_posters,
-        user_id=active_uid,
-        top_n=live_top_n,
-    )
-
-    live_display = live_rec_df[
-        ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
-    ].rename(
-        columns={
-            "rank": "Peringkat",
-            "name": "Judul",
-            "genre": "Genre",
-            "type": "Tipe",
-            "episodes": "Episode",
-            "rating": "Rating MAL",
-            "members": "Members",
-            "pred_rating": "Prediksi NCF",
-        }
-    )
-    with st.expander(f"📋 Lihat Tabel Detail Top-{len(live_rec_df)} Rekomendasi NCF Pola Ratingmu"):
-        st.dataframe(live_display, width="stretch", hide_index=True)
 
 
 def _set_selected_user(uid: int) -> None:
@@ -1652,284 +1458,262 @@ def main() -> None:
         except ValueError:
             st.query_params.pop("anime", None)
 
-    # 2 Tab Utama di Beranda: Active User (Dataset) & Pola Rating Kamu -> NCF Langsung
-    n_live = len(st.session_state.get("live_ratings") or {})
-    tab2_label = (
-        f"⭐ Pola Rating Kamu ({n_live}) → Rekomendasi NCF"
-        if n_live > 0
-        else "⭐ Pola Rating Kamu → Rekomendasi NCF"
-    )
-    tab_active, tab_rating = st.tabs(
-        ["🎬 Rekomendasi Active User (Dataset)", tab2_label]
+    # Panel Pemilihan Active User ID & Jumlah Rekomendasi yang Jelas
+    _render_html(
+        f"""
+        <div class="nf-control-header">
+          <div class="nf-control-title">👤 Pilih Active User (Pengguna Aktif) &amp; Jumlah Rekomendasi</div>
+          <div class="nf-control-desc">
+            <b>Active User</b> adalah pengguna yang terdaftar pada data latih dengan minimal 50 rating anime
+            (tersedia <b>{len(valid_users):,}</b> User ID aktif). Ketik nomor User ID secara manual atau gunakan tombol pilih cepat di bawah.
+          </div>
+        </div>
+        """
     )
 
-    with tab_rating:
-        current_uid_for_tab = int(st.session_state.get("user_id_input", quick_users[0] if quick_users else 1))
-        current_topn_for_tab = int(st.session_state.get("top_n_slider", 10))
-        _render_live_rating_ncf_tab(
-            active_uid=current_uid_for_tab,
-            top_n=current_topn_for_tab,
-            valid_users_set=valid_users_set,
-            artifacts=artifacts,
+    col_user, col_topn = st.columns([1.45, 1], gap="large")
+    with col_user:
+        user_id = st.number_input(
+            f"Masukkan User ID Aktif (contoh: {', '.join(str(u) for u in quick_users)})",
+            min_value=1,
+            step=1,
+            key="user_id_input",
+            help="Masukkan ID angka dari pengguna aktif yang ada di dataset latih.",
         )
 
-    with tab_active:
-        # Panel Pemilihan Active User ID & Jumlah Rekomendasi yang Jelas
-        _render_html(
-            f"""
-            <div class="nf-control-header">
-              <div class="nf-control-title">👤 Pilih Active User (Pengguna Aktif) &amp; Jumlah Rekomendasi</div>
-              <div class="nf-control-desc">
-                <b>Active User</b> adalah pengguna yang terdaftar pada data latih dengan minimal 50 rating anime
-                (tersedia <b>{len(valid_users):,}</b> User ID aktif). Ketik nomor User ID secara manual atau gunakan tombol pilih cepat di bawah.
-              </div>
-            </div>
-            """
-        )
-
-        col_user, col_topn = st.columns([1.45, 1], gap="large")
-        with col_user:
-            user_id = st.number_input(
-                f"Masukkan User ID Aktif (contoh: {', '.join(str(u) for u in quick_users)})",
-                min_value=1,
-                step=1,
-                key="user_id_input",
-                help="Masukkan ID angka dari pengguna aktif yang ada di dataset latih.",
-            )
-
-            st.caption("Pilih cepat Active User:")
-            btn_cols = st.columns(len(quick_users) + 1)
-            for idx, qid in enumerate(quick_users):
-                btn_cols[idx].button(
-                    f"User #{qid}",
-                    key=f"quick_user_{qid}",
-                    on_click=_set_selected_user,
-                    args=(qid,),
-                    width="stretch",
-                )
-            btn_cols[-1].button(
-                "🎲 Acak",
-                key="random_user_btn",
-                on_click=_set_random_user,
-                args=(valid_users,),
+        st.caption("Pilih cepat Active User:")
+        btn_cols = st.columns(len(quick_users) + 1)
+        for idx, qid in enumerate(quick_users):
+            btn_cols[idx].button(
+                f"User #{qid}",
+                key=f"quick_user_{qid}",
+                on_click=_set_selected_user,
+                args=(qid,),
                 width="stretch",
             )
-
-        with col_topn:
-            top_n = st.slider(
-                "Jumlah Rekomendasi Ditampilkan (Top-N)",
-                min_value=5,
-                max_value=20,
-                step=1,
-                key="top_n_slider",
-                help="Default 10 (Top 1–10 Horizontal Carousel ala Netflix), diurutkan dari prediksi rating tertinggi.",
-            )
-            _render_html(
-                f"""
-                <div class="nf-count-callout">
-                  <div class="nf-count-main">🎬 Menampilkan Top {top_n} Rekomendasi</div>
-                  <div class="nf-count-sub">Horizontal Carousel dari prediksi rating tertinggi: Peringkat <b>#1</b> sampai <b>#{top_n}</b></div>
-                </div>
-                """
-            )
-
-        st.write("")
-        st.button("▶ Tampilkan Rekomendasi", type="primary", width="stretch")
-
-        # Validasi Active User ID
-        user_id_int = int(user_id)
-        if user_id_int not in valid_users_set:
-            st.error(
-                f"❌ User ID **{user_id_int}** tidak ditemukan dalam daftar {len(valid_users):,} Active User pada data latih. "
-                f"Silakan masukkan ID aktif yang valid atau klik salah satu tombol pilih cepat di atas "
-                f"(misalnya: {', '.join(str(u) for u in quick_users)})."
-            )
-            return
-
-        # Ambil statistik, riwayat, rekomendasi Top-N, rekomendasi genre favorit, dan poster
-        user_stats = get_user_stats(user_id_int, ratings_df=ratings_df)
-        history_df = get_history(user_id_int, n=10, ratings_df=ratings_df, anime_df=anime_df)
-        rec_df = recommend(user_id_int, n=top_n, artifacts=artifacts)
-        fav_genre_label, fav_genre_df = recommend_by_favorite_genre(
-            user_id=user_id_int,
-            exclude_anime_ids=rec_df["anime_id"].astype(int).tolist(),
-            n=10,
-            artifacts=artifacts,
+        btn_cols[-1].button(
+            "🎲 Acak",
+            key="random_user_btn",
+            on_click=_set_random_user,
+            args=(valid_users,),
+            width="stretch",
         )
 
-        combined_rows = pd.concat(
-            [
-                rec_df[["anime_id", "name"]],
-                fav_genre_df[["anime_id", "name"]],
-                history_df[["anime_id", "name"]],
-            ]
-        ).drop_duplicates(subset=["anime_id"])
-        all_ids = tuple(int(x) for x in combined_rows["anime_id"].tolist())
-        all_titles = tuple(
-            (int(r["anime_id"]), str(r["name"])) for _, r in combined_rows.iterrows()
+    with col_topn:
+        top_n = st.slider(
+            "Jumlah Rekomendasi Ditampilkan (Top-N)",
+            min_value=5,
+            max_value=20,
+            step=1,
+            key="top_n_slider",
+            help="Default 10 (Top 1–10 Horizontal Carousel ala Netflix), diurutkan dari prediksi rating tertinggi.",
         )
-        with st.spinner("Memuat poster anime..."):
-            posters_map = get_cached_posters(all_ids, titles_pairs=all_titles)
-            if not rec_df.empty:
-                top1_aid = int(rec_df.iloc[0]["anime_id"])
-                top1_name = str(rec_df.iloc[0]["name"])
-                top1_detail = get_cached_posters(
-                    (top1_aid,),
-                    need_details=True,
-                    titles_pairs=((top1_aid, top1_name),),
-                ).get(top1_aid)
-                if top1_detail:
-                    posters_map = dict(posters_map)
-                    posters_map[top1_aid] = top1_detail
-
-        # Strip Profil Active User
         _render_html(
             f"""
-            <div class="nf-user-strip">
-              <div class="nf-stat-box">
-                <div class="nf-stat-label">Active User ID</div>
-                <div class="nf-stat-value">#{user_id_int}<span class="nf-stat-accent">● Aktif</span></div>
-              </div>
-              <div class="nf-stat-box">
-                <div class="nf-stat-label">Anime Pernah Dirating</div>
-                <div class="nf-stat-value">{user_stats['n_rated']:,} Judul</div>
-              </div>
-              <div class="nf-stat-box">
-                <div class="nf-stat-label">Rata-rata Rating User</div>
-                <div class="nf-stat-value">★ {user_stats['mean_rating']:.2f} / 10</div>
-              </div>
-              <div class="nf-stat-box">
-                <div class="nf-stat-label">Rentang Rating User</div>
-                <div class="nf-stat-value">{user_stats['min_rating']:.0f} – {user_stats['max_rating']:.0f}</div>
-              </div>
+            <div class="nf-count-callout">
+              <div class="nf-count-main">🎬 Menampilkan Top {top_n} Rekomendasi</div>
+              <div class="nf-count-sub">Horizontal Carousel dari prediksi rating tertinggi: Peringkat <b>#1</b> sampai <b>#{top_n}</b></div>
             </div>
             """
         )
 
-        # Pencarian cepat untuk langsung membuka Halaman Detail Anime mana pun
-        catalog_sorted = anime_df.sort_values(by=["members", "rating"], ascending=[False, False])
-        anime_lookup = anime_df.set_index("anime_id")
-        search_ids = catalog_sorted["anime_id"].astype(int).tolist()
-        col_search, col_go = st.columns([4, 1], vertical_alignment="bottom")
-        with col_search:
-            chosen_search_id = st.selectbox(
-                "🔍 Atau cari & buka halaman detail dari 5.105 judul anime:",
-                options=search_ids,
-                format_func=lambda aid: f"{anime_lookup.loc[aid, 'name']} ({', '.join(_format_genres(anime_lookup.loc[aid, 'genre'], max_tags=2))})",
-                index=None,
-                placeholder="Ketik judul anime (misal: Naruto, Monster, Fate/Zero, Death Note)...",
-                key="search_detail_selectbox",
-            )
-        with col_go:
-            if st.button("📖 Buka Detail", width="stretch", disabled=(chosen_search_id is None)):
-                st.query_params["anime"] = str(int(chosen_search_id))
-                st.query_params["user"] = str(user_id_int)
-                st.query_params["top_n"] = str(int(top_n))
-                encoded_r = _encode_live_ratings(st.session_state.get("live_ratings") or {})
-                if encoded_r:
-                    st.query_params["r"] = encoded_r
-                st.rerun()
+    st.write("")
+    st.button("▶ Tampilkan Rekomendasi", type="primary", width="stretch")
 
-        st.write("")
+    # Validasi Active User ID
+    user_id_int = int(user_id)
+    if user_id_int not in valid_users_set:
+        st.error(
+            f"❌ User ID **{user_id_int}** tidak ditemukan dalam daftar {len(valid_users):,} Active User pada data latih. "
+            f"Silakan masukkan ID aktif yang valid atau klik salah satu tombol pilih cepat di atas "
+            f"(misalnya: {', '.join(str(u) for u in quick_users)})."
+        )
+        return
 
-        # 1. Hero Spotlight untuk Peringkat #1 Prediksi Tertinggi
+    # Ambil statistik, riwayat, rekomendasi Top-N, rekomendasi genre favorit, dan poster
+    user_stats = get_user_stats(user_id_int, ratings_df=ratings_df)
+    history_df = get_history(user_id_int, n=10, ratings_df=ratings_df, anime_df=anime_df)
+    rec_df = recommend(user_id_int, n=top_n, artifacts=artifacts)
+    fav_genre_label, fav_genre_df = recommend_by_favorite_genre(
+        user_id=user_id_int,
+        exclude_anime_ids=rec_df["anime_id"].astype(int).tolist(),
+        n=10,
+        artifacts=artifacts,
+    )
+
+    combined_rows = pd.concat(
+        [
+            rec_df[["anime_id", "name"]],
+            fav_genre_df[["anime_id", "name"]],
+            history_df[["anime_id", "name"]],
+        ]
+    ).drop_duplicates(subset=["anime_id"])
+    all_ids = tuple(int(x) for x in combined_rows["anime_id"].tolist())
+    all_titles = tuple(
+        (int(r["anime_id"]), str(r["name"])) for _, r in combined_rows.iterrows()
+    )
+    with st.spinner("Memuat poster anime..."):
+        posters_map = get_cached_posters(all_ids, titles_pairs=all_titles)
         if not rec_df.empty:
-            top1_row = rec_df.iloc[0]
-            _render_hero_card(
-                top_row=top1_row,
-                poster_info=posters_map.get(int(top1_row["anime_id"])) or {},
-                user_id=user_id_int,
-                top_n=top_n,
-            )
+            top1_aid = int(rec_df.iloc[0]["anime_id"])
+            top1_name = str(rec_df.iloc[0]["name"])
+            top1_detail = get_cached_posters(
+                (top1_aid,),
+                need_details=True,
+                titles_pairs=((top1_aid, top1_name),),
+            ).get(top1_aid)
+            if top1_detail:
+                posters_map = dict(posters_map)
+                posters_map[top1_aid] = top1_detail
 
-        # 2. Horizontal Carousel Rekomendasi Top 1 - N ala Netflix
-        _render_html(
-            f"""
-            <div class="nf-section-head">
-              <div class="nf-section-title">🔥 Top {len(rec_df)} Rekomendasi Anime Untuk Active User #{user_id_int}</div>
-              <div class="nf-section-sub">Horizontal Carousel • Peringkat #1 sampai #{len(rec_df)} berdasarkan Prediksi Rating Tertinggi</div>
-            </div>
-            """
-        )
-        _render_recommendation_carousel(rec_df, posters_map, user_id=user_id_int, top_n=top_n)
+    # Strip Profil Active User
+    _render_html(
+        f"""
+        <div class="nf-user-strip">
+          <div class="nf-stat-box">
+            <div class="nf-stat-label">Active User ID</div>
+            <div class="nf-stat-value">#{user_id_int}<span class="nf-stat-accent">● Aktif</span></div>
+          </div>
+          <div class="nf-stat-box">
+            <div class="nf-stat-label">Anime Pernah Dirating</div>
+            <div class="nf-stat-value">{user_stats['n_rated']:,} Judul</div>
+          </div>
+          <div class="nf-stat-box">
+            <div class="nf-stat-label">Rata-rata Rating User</div>
+            <div class="nf-stat-value">★ {user_stats['mean_rating']:.2f} / 10</div>
+          </div>
+          <div class="nf-stat-box">
+            <div class="nf-stat-label">Rentang Rating User</div>
+            <div class="nf-stat-value">{user_stats['min_rating']:.0f} – {user_stats['max_rating']:.0f}</div>
+          </div>
+        </div>
+        """
+    )
 
-        rec_display = rec_df[
-            ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
-        ].rename(
-            columns={
-                "rank": "Peringkat",
-                "name": "Judul",
-                "genre": "Genre",
-                "type": "Tipe",
-                "episodes": "Episode",
-                "rating": "Rating Rata-rata",
-                "members": "Members",
-                "pred_rating": "Prediksi Rating",
-            }
+    # Pencarian cepat untuk langsung membuka Halaman Detail Anime mana pun
+    catalog_sorted = anime_df.sort_values(by=["members", "rating"], ascending=[False, False])
+    anime_lookup = anime_df.set_index("anime_id")
+    search_ids = catalog_sorted["anime_id"].astype(int).tolist()
+    col_search, col_go = st.columns([4, 1], vertical_alignment="bottom")
+    with col_search:
+        chosen_search_id = st.selectbox(
+            "🔍 Atau cari & buka halaman detail dari 5.105 judul anime:",
+            options=search_ids,
+            format_func=lambda aid: f"{anime_lookup.loc[aid, 'name']} ({', '.join(_format_genres(anime_lookup.loc[aid, 'genre'], max_tags=2))})",
+            index=None,
+            placeholder="Ketik judul anime (misal: Naruto, Monster, Fate/Zero, Death Note)...",
+            key="search_detail_selectbox",
         )
-        with st.expander(f"📋 Lihat Tabel Detail Top-{len(rec_df)} Rekomendasi"):
-            st.dataframe(rec_display, width="stretch", hide_index=True)
+    with col_go:
+        if st.button("📖 Buka Detail", width="stretch", disabled=(chosen_search_id is None)):
+            st.query_params["anime"] = str(int(chosen_search_id))
+            st.query_params["user"] = str(user_id_int)
+            st.query_params["top_n"] = str(int(top_n))
+            encoded_r = _encode_live_ratings(st.session_state.get("live_ratings") or {})
+            if encoded_r:
+                st.query_params["r"] = encoded_r
+            st.rerun()
 
-        # 3. Horizontal Carousel Baris ke-2: Pilihan Terbaik di Genre Favorit User
-        _render_html(
-            f"""
-            <div class="nf-section-head cyan">
-              <div class="nf-section-title">🎭 Pilihan Terbaik di Genre Favoritmu: {html.escape(fav_genre_label)}</div>
-              <div class="nf-section-sub">Horizontal Carousel • Top {len(fav_genre_df)} anime {html.escape(fav_genre_label)} yang belum ditonton (diurutkan oleh NCF, di luar Top {len(rec_df)} di atas)</div>
-            </div>
-            """
-        )
-        _render_favorite_genre_carousel(
-            fav_genre_df,
-            fav_genre_label,
-            posters_map,
+    st.write("")
+
+    # 1. Hero Spotlight untuk Peringkat #1 Prediksi Tertinggi
+    if not rec_df.empty:
+        top1_row = rec_df.iloc[0]
+        _render_hero_card(
+            top_row=top1_row,
+            poster_info=posters_map.get(int(top1_row["anime_id"])) or {},
             user_id=user_id_int,
             top_n=top_n,
         )
 
-        fav_display = fav_genre_df[
-            ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
-        ].rename(
-            columns={
-                "rank": "Peringkat",
-                "name": "Judul",
-                "genre": "Genre",
-                "type": "Tipe",
-                "episodes": "Episode",
-                "rating": "Rating Rata-rata",
-                "members": "Members",
-                "pred_rating": "Prediksi Rating",
-            }
-        )
-        with st.expander(f"📋 Lihat Tabel Detail Pilihan Genre {fav_genre_label}"):
-            st.dataframe(fav_display, width="stretch", hide_index=True)
+    # 2. Horizontal Carousel Rekomendasi Top 1 - N ala Netflix
+    _render_html(
+        f"""
+        <div class="nf-section-head">
+          <div class="nf-section-title">🔥 Top {len(rec_df)} Rekomendasi Anime Untuk Active User #{user_id_int}</div>
+          <div class="nf-section-sub">Horizontal Carousel • Peringkat #1 sampai #{len(rec_df)} berdasarkan Prediksi Rating Tertinggi</div>
+        </div>
+        """
+    )
+    _render_recommendation_carousel(rec_df, posters_map, user_id=user_id_int, top_n=top_n)
 
-        # 4. Horizontal Carousel Baris ke-3: Riwayat Anime Favorit User
-        _render_html(
-            f"""
-            <div class="nf-section-head gold">
-              <div class="nf-section-title">⭐ Karena Active User #{user_id_int} Menyukai (Top 10 Riwayat Tertinggi)</div>
-              <div class="nf-section-sub">Horizontal Carousel • Referensi preferensi asli user dari riwayat tontonan tertinggi</div>
-            </div>
-            """
-        )
-        _render_history_carousel(history_df, posters_map, user_id=user_id_int, top_n=top_n)
+    rec_display = rec_df[
+        ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+    ].rename(
+        columns={
+            "rank": "Peringkat",
+            "name": "Judul",
+            "genre": "Genre",
+            "type": "Tipe",
+            "episodes": "Episode",
+            "rating": "Rating Rata-rata",
+            "members": "Members",
+            "pred_rating": "Prediksi Rating",
+        }
+    )
+    with st.expander(f"📋 Lihat Tabel Detail Top-{len(rec_df)} Rekomendasi"):
+        st.dataframe(rec_display, width="stretch", hide_index=True)
 
-        history_display = history_df[
-            ["name", "genre", "type", "episodes", "user_rating", "global_rating", "members"]
-        ].rename(
-            columns={
-                "name": "Judul",
-                "genre": "Genre",
-                "type": "Tipe",
-                "episodes": "Episode",
-                "user_rating": "Rating User",
-                "global_rating": "Rating Rata-rata",
-                "members": "Members",
-            }
-        )
-        with st.expander("📋 Lihat Tabel Detail Riwayat Anime Favorit User"):
-            st.dataframe(history_display, width="stretch", hide_index=True)
+    # 3. Horizontal Carousel Baris ke-2: Pilihan Terbaik di Genre Favorit User
+    _render_html(
+        f"""
+        <div class="nf-section-head cyan">
+          <div class="nf-section-title">🎭 Pilihan Terbaik di Genre Favoritmu: {html.escape(fav_genre_label)}</div>
+          <div class="nf-section-sub">Horizontal Carousel • Top {len(fav_genre_df)} anime {html.escape(fav_genre_label)} yang belum ditonton (diurutkan oleh NCF, di luar Top {len(rec_df)} di atas)</div>
+        </div>
+        """
+    )
+    _render_favorite_genre_carousel(
+        fav_genre_df,
+        fav_genre_label,
+        posters_map,
+        user_id=user_id_int,
+        top_n=top_n,
+    )
+
+    fav_display = fav_genre_df[
+        ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+    ].rename(
+        columns={
+            "rank": "Peringkat",
+            "name": "Judul",
+            "genre": "Genre",
+            "type": "Tipe",
+            "episodes": "Episode",
+            "rating": "Rating Rata-rata",
+            "members": "Members",
+            "pred_rating": "Prediksi Rating",
+        }
+    )
+    with st.expander(f"📋 Lihat Tabel Detail Pilihan Genre {fav_genre_label}"):
+        st.dataframe(fav_display, width="stretch", hide_index=True)
+
+    # 4. Horizontal Carousel Baris ke-3: Riwayat Anime Favorit User
+    _render_html(
+        f"""
+        <div class="nf-section-head gold">
+          <div class="nf-section-title">⭐ Karena Active User #{user_id_int} Menyukai (Top 10 Riwayat Tertinggi)</div>
+          <div class="nf-section-sub">Horizontal Carousel • Referensi preferensi asli user dari riwayat tontonan tertinggi</div>
+        </div>
+        """
+    )
+    _render_history_carousel(history_df, posters_map, user_id=user_id_int, top_n=top_n)
+
+    history_display = history_df[
+        ["name", "genre", "type", "episodes", "user_rating", "global_rating", "members"]
+    ].rename(
+        columns={
+            "name": "Judul",
+            "genre": "Genre",
+            "type": "Tipe",
+            "episodes": "Episode",
+            "user_rating": "Rating User",
+            "global_rating": "Rating Rata-rata",
+            "members": "Members",
+        }
+    )
+    with st.expander("📋 Lihat Tabel Detail Riwayat Anime Favorit User"):
+        st.dataframe(history_display, width="stretch", hide_index=True)
 
 
 if __name__ == "__main__":
