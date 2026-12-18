@@ -348,3 +348,125 @@ def recommend_by_favorite_genre(
 
     cols = ["rank", "anime_id", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
     return genre_label, top_df[cols]
+
+
+def recommend_from_live_ratings(
+    live_ratings: Dict[int, float],
+    user_id: Optional[int] = None,
+    mode: str = "custom_only",
+    n: int = 10,
+    artifacts: Optional[Tuple[NeuMF, Dict, pd.DataFrame, pd.DataFrame]] = None,
+) -> pd.DataFrame:
+    """Mengadaptasi vektor embedding user pada model NeuMF dari pola rating baru, lalu memprediksi Top-N NCF."""
+    if not live_ratings:
+        return pd.DataFrame(
+            columns=["rank", "anime_id", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+        )
+
+    if artifacts is None:
+        artifacts = load_artifacts()
+    model, mappings, anime_df, ratings_df = artifacts
+
+    item2idx = mappings["item2idx"]
+    user2idx = mappings["user2idx"]
+
+    valid_live = [
+        (int(item2idx[int(aid)]), float(score))
+        for aid, score in live_ratings.items()
+        if int(aid) in item2idx
+    ]
+    if not valid_live:
+        return pd.DataFrame(
+            columns=["rank", "anime_id", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+        )
+
+    torch.manual_seed(42)
+    model.eval()
+
+    live_items_t = torch.tensor([x[0] for x in valid_live], dtype=torch.long)
+    live_y_t = torch.tensor([x[1] for x in valid_live], dtype=torch.float32)
+
+    use_active_history = (
+        mode == "active_user" and user_id is not None and int(user_id) in user2idx
+    )
+
+    if use_active_history:
+        u_idx = user2idx[int(user_id)]
+        gmf_anchor = model.gmf_user_emb.weight[u_idx].detach().clone()
+        mlp_anchor = model.mlp_user_emb.weight[u_idx].detach().clone()
+
+        user_rows = ratings_df[ratings_df["user_idx"] == u_idx]
+        hist_items_t = torch.tensor(user_rows["item_idx"].to_numpy(copy=True), dtype=torch.long)
+        hist_y_t = torch.tensor(user_rows["rating"].to_numpy(copy=True), dtype=torch.float32)
+
+        all_items_t = torch.cat([hist_items_t, live_items_t])
+        all_y_t = torch.cat([hist_y_t, live_y_t])
+        live_weight = max(15.0, (len(hist_items_t) * 0.65) / max(1, len(valid_live)))
+        weights_t = torch.cat(
+            [torch.ones_like(hist_y_t), torch.full_like(live_y_t, live_weight)]
+        )
+        reg_lambda = 0.08
+        lr = 0.05
+        steps = 40
+        exclude_item_indices = set(all_items_t.tolist())
+    else:
+        # Mode murni pola rating baru: mulai dari rata-rata embedding user di model terlatih
+        gmf_anchor = model.gmf_user_emb.weight.detach().mean(dim=0)
+        mlp_anchor = model.mlp_user_emb.weight.detach().mean(dim=0)
+        all_items_t = live_items_t
+        all_y_t = live_y_t
+        weights_t = torch.ones_like(live_y_t)
+        reg_lambda = 0.16
+        lr = 0.06
+        steps = 45
+        exclude_item_indices = set(live_items_t.tolist())
+
+    gmf_u = gmf_anchor.clone().requires_grad_(True)
+    mlp_u = mlp_anchor.clone().requires_grad_(True)
+    optimizer = torch.optim.Adam([gmf_u, mlp_u], lr=lr)
+
+    with torch.no_grad():
+        gmf_i_train = model.gmf_item_emb(all_items_t)
+        mlp_i_train = model.mlp_item_emb(all_items_t)
+
+    # Fine-tuning hanya vektor embedding user (item embedding & layer MLP tetap dibekukan)
+    for _ in range(steps):
+        optimizer.zero_grad()
+        gmf_vec = gmf_u.unsqueeze(0) * gmf_i_train
+        mlp_in = torch.cat([mlp_u.unsqueeze(0).expand_as(mlp_i_train), mlp_i_train], dim=-1)
+        mlp_vec = model.mlp(mlp_in)
+        logits = model.output_layer(torch.cat([gmf_vec, mlp_vec], dim=-1)).squeeze(-1)
+        preds = 1.0 + 9.0 * torch.sigmoid(logits)
+
+        mse_loss = (weights_t * (preds - all_y_t) ** 2).sum() / weights_t.sum()
+        reg_loss = (gmf_u - gmf_anchor).pow(2).sum() + (mlp_u - mlp_anchor).pow(2).sum()
+        loss = mse_loss + reg_lambda * reg_loss
+        loss.backward()
+        optimizer.step()
+
+    # Prediksi seluruh anime kandidat yang belum dirating menggunakan embedding NeuMF hasil adaptasi
+    cand_mask = ~anime_df["item_idx"].isin(exclude_item_indices)
+    candidates_df = anime_df.loc[cand_mask].copy()
+    if candidates_df.empty:
+        return pd.DataFrame(
+            columns=["rank", "anime_id", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+        )
+
+    cand_items_t = torch.tensor(candidates_df["item_idx"].to_numpy(copy=True), dtype=torch.long)
+    with torch.no_grad():
+        gmf_ci = model.gmf_item_emb(cand_items_t)
+        mlp_ci = model.mlp_item_emb(cand_items_t)
+        gmf_vec = gmf_u.unsqueeze(0) * gmf_ci
+        mlp_vec = model.mlp(torch.cat([mlp_u.unsqueeze(0).expand_as(mlp_ci), mlp_ci], dim=-1))
+        logits = model.output_layer(torch.cat([gmf_vec, mlp_vec], dim=-1)).squeeze(-1)
+        pred_scores = (1.0 + 9.0 * torch.sigmoid(logits)).cpu().numpy()
+
+    candidates_df["pred_rating"] = np.round(pred_scores, 3)
+    candidates_df = candidates_df.sort_values(
+        by=["pred_rating", "rating"], ascending=[False, False]
+    ).head(n)
+    candidates_df = candidates_df.reset_index(drop=True)
+    candidates_df.insert(0, "rank", range(1, len(candidates_df) + 1))
+
+    cols = ["rank", "anime_id", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
+    return candidates_df[cols]

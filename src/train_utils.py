@@ -109,8 +109,8 @@ def predict(
         device = next(model.parameters()).device
 
     model.eval()
-    users_t = torch.as_tensor(users, dtype=torch.long)
-    items_t = torch.as_tensor(items, dtype=torch.long)
+    users_t = torch.tensor(np.array(users, copy=True), dtype=torch.long)
+    items_t = torch.tensor(np.array(items, copy=True), dtype=torch.long)
     preds_list = []
 
     for start in range(0, len(users_t), batch_size):
