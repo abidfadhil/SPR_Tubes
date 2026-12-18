@@ -94,7 +94,7 @@ def fallback_poster_data_uri(title: str, accent: str = "#E50914") -> str:
         f'<rect x="0" y="0" width="300" height="6" fill="{safe_accent}"/>'
         '<text x="150" y="64" text-anchor="middle" fill="#A3A3A3" '
         'font-family="Segoe UI, Arial, sans-serif" font-size="13" '
-        'font-weight="700" letter-spacing="3">ANIME NCF</text>'
+        'font-weight="700" letter-spacing="3">RAJAKUH</text>'
         f"{text_svg}"
         '<text x="150" y="405" text-anchor="middle" fill="#737373" '
         'font-family="Segoe UI, Arial, sans-serif" font-size="12">Poster Cadangan</text>'

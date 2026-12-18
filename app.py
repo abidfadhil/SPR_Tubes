@@ -102,8 +102,12 @@ def _inject_netflix_css() -> None:
             background-color: #141414;
             color: #FFFFFF;
         }
-        .block-container {
-            padding-top: 1.5rem;
+        [data-testid="stHeader"] {
+            background-color: rgba(20, 20, 20, 0.92);
+        }
+        .block-container,
+        [data-testid="stMainBlockContainer"] {
+            padding-top: 4.5rem !important;
             padding-bottom: 3rem;
             max-width: 1320px;
         }
@@ -119,7 +123,8 @@ def _inject_netflix_css() -> None:
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 12px;
-            padding: 0.4rem 0 1rem 0;
+            padding: 0.5rem 0 1.1rem 0;
+            margin-top: 0.25rem;
             border-bottom: 1px solid #262626;
             margin-bottom: 1.25rem;
         }
@@ -134,7 +139,7 @@ def _inject_netflix_css() -> None:
             font-weight: 900;
             letter-spacing: 2px;
             color: #E50914;
-            line-height: 1;
+            line-height: 1.15;
             text-transform: uppercase;
         }
         .nf-pill {
@@ -398,11 +403,11 @@ def _inject_netflix_css() -> None:
         }
         .nf-rank-giant {
             position: absolute;
-            bottom: -10px;
-            left: 8px;
-            font-size: 4.1rem;
+            bottom: 2px;
+            left: 10px;
+            font-size: 3.6rem;
             font-weight: 900;
-            line-height: 1;
+            line-height: 0.95;
             color: rgba(20, 20, 20, 0.88);
             -webkit-text-stroke: 2.2px #FFFFFF;
             text-shadow: 0 4px 14px rgba(0, 0, 0, 0.95);
@@ -628,7 +633,7 @@ def _set_random_user(valid_users: List[int]) -> None:
 def main() -> None:
     """Fungsi utama aplikasi Streamlit bergaya Netflix."""
     st.set_page_config(
-        page_title="AnimeNCF • Rekomendasi Anime",
+        page_title="Rajakuh • Rekomendasi Anime",
         page_icon="🎬",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -650,7 +655,7 @@ def main() -> None:
         <div class="nf-topbar">
           <div>
             <div class="nf-brand-group">
-              <div class="nf-logo">ANIMENCF</div>
+              <div class="nf-logo">RAJAKUH</div>
               <span class="nf-pill">NEURAL COLLABORATIVE FILTERING (NeuMF)</span>
             </div>
             <div class="nf-subtitle">
