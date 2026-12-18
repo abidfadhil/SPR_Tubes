@@ -140,3 +140,107 @@ def recommend(
 
     cols = ["rank", "anime_id", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
     return candidates_df[cols]
+
+
+def _parse_genre_set(genre_val: object) -> set:
+    """Mengubah teks genre dipisahkan koma menjadi himpunan (set) nama genre."""
+    if pd.isna(genre_val) or not str(genre_val).strip():
+        return set()
+    return {g.strip() for g in str(genre_val).split(",") if g.strip()}
+
+
+def recommend_similar_by_genre(
+    anime_id: int,
+    user_id: Optional[int] = None,
+    stars: int = 5,
+    n: int = 10,
+    artifacts: Optional[Tuple[NeuMF, Dict, pd.DataFrame, pd.DataFrame]] = None,
+) -> pd.DataFrame:
+    """Menghasilkan Top-N rekomendasi anime serupa berdasarkan genre + prediksi NCF setelah user memberi rating bintang."""
+    if artifacts is None:
+        artifacts = load_artifacts()
+    model, mappings, anime_df, ratings_df = artifacts
+
+    target_id = int(anime_id)
+    target_rows = anime_df[anime_df["anime_id"] == target_id]
+    if target_rows.empty:
+        raise ValueError(f"Anime ID {target_id} tidak ditemukan pada katalog anime.")
+
+    source_genres = _parse_genre_set(target_rows.iloc[0]["genre"])
+    candidates = anime_df[anime_df["anime_id"] != target_id].copy()
+
+    # Utamakan anime yang belum pernah dirating user aktif
+    user_idx = None
+    if user_id is not None and int(user_id) in mappings["user2idx"]:
+        user_idx = mappings["user2idx"][int(user_id)]
+        rated_items = set(
+            ratings_df.loc[ratings_df["user_idx"] == user_idx, "item_idx"].astype(int).tolist()
+        )
+        unseen_candidates = candidates[~candidates["item_idx"].isin(rated_items)]
+        if len(unseen_candidates) >= n:
+            candidates = unseen_candidates.copy()
+
+    # Hitung kemiripan genre (Jaccard & jumlah genre sama)
+    overlaps = []
+    jaccards = []
+    coverages = []
+    shared_list = []
+    for g_val in candidates["genre"]:
+        cand_genres = _parse_genre_set(g_val)
+        shared = sorted(source_genres & cand_genres)
+        union_len = len(source_genres | cand_genres)
+        ov = len(shared)
+        overlaps.append(ov)
+        jaccards.append(ov / union_len if union_len > 0 else 0.0)
+        coverages.append(ov / len(source_genres) if source_genres else 0.0)
+        shared_list.append(", ".join(shared))
+
+    candidates["overlap"] = overlaps
+    candidates["jaccard"] = jaccards
+    candidates["coverage"] = coverages
+    candidates["genre_match_pct"] = (candidates["jaccard"] * 100.0).round(0).astype(int)
+    candidates["shared_genres"] = shared_list
+
+    # Hitung prediksi rating NCF untuk Active User (jika tersedia)
+    if user_idx is not None:
+        item_arr = candidates["item_idx"].to_numpy(dtype=np.int64)
+        user_arr = np.full(len(item_arr), user_idx, dtype=np.int64)
+        candidates["pred_rating"] = np.round(predict(model, user_arr, item_arr), 3)
+    else:
+        candidates["pred_rating"] = candidates["rating"].fillna(7.0).round(3)
+
+    if int(stars) >= 3 and source_genres:
+        # Rating bintang tinggi (3-5): tampilkan anime bergenre serupa dengan prediksi NCF tertinggi
+        similar = candidates[candidates["overlap"] >= 1].copy()
+        if similar.empty:
+            similar = candidates.copy()
+        genre_sim = 0.55 * similar["jaccard"] + 0.45 * similar["coverage"]
+        similar["sort_score"] = 0.65 * genre_sim + 0.35 * (similar["pred_rating"] / 10.0)
+        top_df = similar.sort_values(
+            by=["sort_score", "pred_rating", "rating"], ascending=[False, False, False]
+        ).head(n)
+    else:
+        # Rating bintang rendah (1-2): tawarkan anime dengan genre berbeda & prediksi NCF tertinggi
+        different = candidates[candidates["overlap"] == 0].copy()
+        if len(different) < n:
+            different = candidates.sort_values(by=["overlap", "pred_rating"], ascending=[True, False]).copy()
+        top_df = different.sort_values(
+            by=["pred_rating", "rating"], ascending=[False, False]
+        ).head(n)
+
+    top_df = top_df.reset_index(drop=True)
+    top_df.insert(0, "rank", range(1, len(top_df) + 1))
+    cols = [
+        "rank",
+        "anime_id",
+        "name",
+        "genre",
+        "type",
+        "episodes",
+        "rating",
+        "members",
+        "pred_rating",
+        "genre_match_pct",
+        "shared_genres",
+    ]
+    return top_df[cols]
