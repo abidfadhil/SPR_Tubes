@@ -31,8 +31,13 @@ from src.recommend import (
 
 @st.cache_resource
 def get_cached_artifacts():
-    """Memuat model NeuMF, pemetaan indeks, dan dataset secara ter-cache."""
-    return load_artifacts()
+    """Memuat model NeuMF, pemetaan indeks, dan dataset secara ter-cache (beserta pembersihan HTML judul)."""
+    model, mappings, anime_df, ratings_df = load_artifacts()
+    anime_df = anime_df.copy()
+    anime_df["name"] = anime_df["name"].map(
+        lambda x: html.unescape(str(x)) if pd.notna(x) else ""
+    )
+    return model, mappings, anime_df, ratings_df
 
 
 @st.cache_data
@@ -54,10 +59,13 @@ def get_cached_stats():
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def get_cached_posters(
-    anime_ids: tuple, need_details: bool = False
+    anime_ids: tuple,
+    need_details: bool = False,
+    titles_pairs: tuple = (),
 ) -> Dict[int, Dict[str, Optional[str]]]:
     """Mengambil poster, banner, dan deskripsi anime dengan cache memori + file lokal."""
-    return fetch_posters(anime_ids, need_details=need_details)
+    titles_map = dict(titles_pairs) if titles_pairs else None
+    return fetch_posters(anime_ids, need_details=need_details, titles_map=titles_map)
 
 
 def _format_genres(genre_str: object, max_tags: int = 3) -> List[str]:
@@ -968,7 +976,14 @@ def _render_anime_detail_view(
 
     # Ambil detail sinopsis + poster + skor NCF
     with st.spinner("Memuat detail & deskripsi anime..."):
-        detail_info = get_cached_posters((int(anime_id),), need_details=True).get(int(anime_id)) or {}
+        detail_info = (
+            get_cached_posters(
+                (int(anime_id),),
+                need_details=True,
+                titles_pairs=((int(anime_id), raw_title),),
+            ).get(int(anime_id))
+            or {}
+        )
     scores = get_anime_detail_scores(int(anime_id), user_id=user_id, artifacts=artifacts)
 
     poster_url = detail_info.get("poster") or fallback_poster_data_uri(
@@ -1045,8 +1060,11 @@ def _render_anime_detail_view(
         artifacts=artifacts,
     )
     sim_ids = tuple(int(x) for x in sim_df["anime_id"].tolist())
+    sim_titles = tuple(
+        (int(r["anime_id"]), str(r["name"])) for _, r in sim_df.iterrows()
+    )
     with st.spinner("Memuat poster rekomendasi anime serupa..."):
-        sim_posters = get_cached_posters(sim_ids)
+        sim_posters = get_cached_posters(sim_ids, titles_pairs=sim_titles)
 
     _render_html(
         f"""
@@ -1288,19 +1306,27 @@ def main() -> None:
         artifacts=artifacts,
     )
 
-    all_ids = tuple(
-        int(x)
-        for x in pd.concat(
-            [rec_df["anime_id"], fav_genre_df["anime_id"], history_df["anime_id"]]
-        )
-        .drop_duplicates()
-        .tolist()
+    combined_rows = pd.concat(
+        [
+            rec_df[["anime_id", "name"]],
+            fav_genre_df[["anime_id", "name"]],
+            history_df[["anime_id", "name"]],
+        ]
+    ).drop_duplicates(subset=["anime_id"])
+    all_ids = tuple(int(x) for x in combined_rows["anime_id"].tolist())
+    all_titles = tuple(
+        (int(r["anime_id"]), str(r["name"])) for _, r in combined_rows.iterrows()
     )
     with st.spinner("Memuat poster anime..."):
-        posters_map = get_cached_posters(all_ids)
+        posters_map = get_cached_posters(all_ids, titles_pairs=all_titles)
         if not rec_df.empty:
             top1_aid = int(rec_df.iloc[0]["anime_id"])
-            top1_detail = get_cached_posters((top1_aid,), need_details=True).get(top1_aid)
+            top1_name = str(rec_df.iloc[0]["name"])
+            top1_detail = get_cached_posters(
+                (top1_aid,),
+                need_details=True,
+                titles_pairs=((top1_aid, top1_name),),
+            ).get(top1_aid)
             if top1_detail:
                 posters_map = dict(posters_map)
                 posters_map[top1_aid] = top1_detail

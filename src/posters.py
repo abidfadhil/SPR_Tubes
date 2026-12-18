@@ -1,4 +1,4 @@
-"""Modul pengambil & cache poster, banner, serta deskripsi anime dari AniList GraphQL API (berdasarkan MAL ID)."""
+"""Modul pengambil & cache poster, banner, serta deskripsi anime (AniList GraphQL + fallback MyAnimeList)."""
 
 import html
 import json
@@ -34,7 +34,35 @@ query ($ids: [Int]) {
   }
 }
 """
-JIKAN_URL = "https://api.jikan.moe/v4/anime/{anime_id}"
+ANILIST_SEARCH_QUERY = """
+query ($search: String) {
+  Media(search: $search, type: ANIME) {
+    idMal
+    seasonYear
+    duration
+    description(asHtml: false)
+    studios(isMain: true) {
+      nodes {
+        name
+      }
+    }
+    coverImage {
+      extraLarge
+      large
+      color
+    }
+    bannerImage
+  }
+}
+"""
+MAL_PAGE_URL = "https://myanimelist.net/anime/{anime_id}"
+REQUEST_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-US,en;q=0.9",
+}
 
 
 def _clean_description(raw_text: Optional[str]) -> Optional[str]:
@@ -70,10 +98,92 @@ def _save_cache(cache: Dict[str, Dict[str, Optional[str]]]) -> None:
         pass
 
 
+def _fetch_from_mal_page(anime_id: int) -> Optional[Dict[str, Optional[str]]]:
+    """Mengambil poster & sinopsis resmi langsung dari meta tag halaman MyAnimeList (MAL ID eksak)."""
+    try:
+        resp = requests.get(
+            MAL_PAGE_URL.format(anime_id=int(anime_id)),
+            headers=REQUEST_HEADERS,
+            timeout=6,
+        )
+        if resp.status_code != 200:
+            return None
+
+        img_match = re.search(
+            r'<meta\s+property=["\']og:image["\']\s+content=["\']([^"\']+)["\']',
+            resp.text,
+            flags=re.IGNORECASE,
+        )
+        desc_match = re.search(
+            r'<meta\s+property=["\']og:description["\']\s+content=["\']([^"\']+)["\']',
+            resp.text,
+            flags=re.IGNORECASE,
+        )
+        poster_url = img_match.group(1).strip() if img_match else None
+        if poster_url and "apple-touch-icon" in poster_url:
+            poster_url = None
+        desc_text = _clean_description(desc_match.group(1)) if desc_match else None
+
+        if not poster_url and not desc_text:
+            return None
+
+        return {
+            "poster": poster_url,
+            "banner": None,
+            "color": "#E50914",
+            "description": desc_text,
+            "year": None,
+            "duration": None,
+            "studio": None,
+        }
+    except Exception:
+        return None
+
+
+def _fetch_from_anilist_title(title: str) -> Optional[Dict[str, Optional[str]]]:
+    """Fallback sekunder mencari poster via judul di AniList jika MAL gagal."""
+    clean_t = html.unescape(str(title)).strip()
+    base_t = re.sub(r"\b(Remix|Recap|Specials?|OVA|Picture Drama)\b.*", "", clean_t, flags=re.IGNORECASE).strip(" :-")
+    for query_term in [clean_t, base_t]:
+        if not query_term:
+            continue
+        try:
+            resp = requests.post(
+                ANILIST_URL,
+                json={"query": ANILIST_SEARCH_QUERY, "variables": {"search": query_term}},
+                headers={"Content-Type": "application/json", "Accept": "application/json"},
+                timeout=6,
+            )
+            if resp.status_code == 200:
+                item = (resp.json().get("data") or {}).get("Media")
+                if not item:
+                    continue
+                cover = item.get("coverImage") or {}
+                poster_url = cover.get("extraLarge") or cover.get("large")
+                studios = [
+                    n.get("name")
+                    for n in ((item.get("studios") or {}).get("nodes") or [])
+                    if n.get("name")
+                ]
+                if poster_url:
+                    return {
+                        "poster": poster_url,
+                        "banner": item.get("bannerImage"),
+                        "color": cover.get("color") or "#E50914",
+                        "description": _clean_description(item.get("description")),
+                        "year": item.get("seasonYear"),
+                        "duration": item.get("duration"),
+                        "studio": ", ".join(studios) if studios else None,
+                    }
+        except Exception:
+            continue
+    return None
+
+
 def fallback_poster_data_uri(title: str, accent: str = "#E50914") -> str:
     """Membuat poster SVG bergaya gelap sebagai cadangan jika gambar API tidak tersedia."""
     safe_accent = accent if (accent and accent.startswith("#")) else "#E50914"
-    words = str(title).split()
+    words = html.unescape(str(title)).split()
     lines: List[str] = []
     current = ""
     for word in words:
@@ -126,6 +236,7 @@ def fallback_poster_data_uri(title: str, accent: str = "#E50914") -> str:
 def fetch_posters(
     anime_ids: Iterable[int],
     need_details: bool = False,
+    titles_map: Optional[Dict[int, str]] = None,
 ) -> Dict[int, Dict[str, Optional[str]]]:
     """Mengambil poster, banner, warna aksen, dan sinopsis untuk sekumpulan anime_id (MAL ID)."""
     unique_ids = []
@@ -141,13 +252,14 @@ def fetch_posters(
         aid
         for aid in unique_ids
         if str(aid) not in cache
+        or not (cache[str(aid)] or {}).get("poster")
         or (need_details and "description" not in cache[str(aid)])
     ]
     updated = False
 
     if missing_ids:
-        anilist_ok = False
         still_missing: List[int] = []
+        # 1. Batch query cepat ke AniList GraphQL API (40 ID per request)
         for start in range(0, len(missing_ids), 40):
             chunk = missing_ids[start : start + 40]
             try:
@@ -158,7 +270,6 @@ def fetch_posters(
                     timeout=8,
                 )
                 if resp.status_code == 200:
-                    anilist_ok = True
                     payload = resp.json()
                     media_list = (
                         payload.get("data", {}).get("Page", {}).get("media", []) or []
@@ -190,47 +301,31 @@ def fetch_posters(
                         if aid not in found_in_chunk:
                             still_missing.append(aid)
             except Exception:
+                still_missing.extend(chunk)
+
+        # 2. Fallback langsung ke halaman resmi MyAnimeList (og:image & og:description)
+        for aid in still_missing[:12]:
+            mal_info = _fetch_from_mal_page(aid)
+            if mal_info and mal_info.get("poster"):
+                existing = cache.get(str(aid)) or {}
+                cache[str(aid)] = {
+                    "poster": mal_info["poster"],
+                    "banner": existing.get("banner"),
+                    "color": existing.get("color") or mal_info["color"],
+                    "description": mal_info.get("description") or existing.get("description"),
+                    "year": existing.get("year"),
+                    "duration": existing.get("duration"),
+                    "studio": existing.get("studio"),
+                }
+                updated = True
                 continue
 
-        # Fallback ringan ke Jikan API v4 untuk maksimal 5 ID yang belum ketemu di AniList
-        if anilist_ok and still_missing:
-            for aid in still_missing[:5]:
-                try:
-                    j_resp = requests.get(
-                        JIKAN_URL.format(anime_id=aid), timeout=3
-                    )
-                    if j_resp.status_code == 200:
-                        j_data = j_resp.json().get("data") or {}
-                        imgs = (j_data.get("images") or {}).get("jpg") or {}
-                        poster_url = imgs.get("large_image_url") or imgs.get("image_url")
-                        j_studios = [
-                            s.get("name") for s in (j_data.get("studios") or []) if s.get("name")
-                        ]
-                        existing = cache.get(str(aid)) or {}
-                        cache[str(aid)] = {
-                            "poster": poster_url or existing.get("poster"),
-                            "banner": existing.get("banner"),
-                            "color": existing.get("color") or "#E50914",
-                            "description": _clean_description(j_data.get("synopsis")),
-                            "year": j_data.get("year"),
-                            "duration": None,
-                            "studio": ", ".join(j_studios) if j_studios else None,
-                        }
-                        updated = True
-                    elif j_resp.status_code == 404:
-                        existing = cache.get(str(aid)) or {}
-                        cache[str(aid)] = {
-                            "poster": existing.get("poster"),
-                            "banner": existing.get("banner"),
-                            "color": existing.get("color"),
-                            "description": None,
-                            "year": None,
-                            "duration": None,
-                            "studio": None,
-                        }
-                        updated = True
-                except Exception:
-                    continue
+            # 3. Fallback sekunder via pencarian judul di AniList jika MAL tidak mengembalikan gambar
+            if titles_map and aid in titles_map:
+                title_info = _fetch_from_anilist_title(titles_map[aid])
+                if title_info and title_info.get("poster"):
+                    cache[str(aid)] = title_info
+                    updated = True
 
         if updated:
             _save_cache(cache)
