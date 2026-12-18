@@ -1,4 +1,4 @@
-"""Antarmuka web Streamlit bergaya Netflix untuk Sistem Rekomendasi Anime (NCF / NeuMF)."""
+"""Antarmuka web Streamlit RAJAKUH bergaya Netflix (Horizontal Carousel + Detail Anime & Genre Serupa)."""
 
 import html
 import json
@@ -19,6 +19,7 @@ from src.config import (
 from src.posters import fallback_poster_data_uri, fetch_posters
 from src.recommend import (
     active_users,
+    get_anime_detail_scores,
     get_history,
     get_user_stats,
     load_artifacts,
@@ -51,9 +52,11 @@ def get_cached_stats():
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def get_cached_posters(anime_ids: tuple) -> Dict[int, Dict[str, Optional[str]]]:
-    """Mengambil poster anime dengan cache memori + cache file lokal."""
-    return fetch_posters(anime_ids)
+def get_cached_posters(
+    anime_ids: tuple, need_details: bool = False
+) -> Dict[int, Dict[str, Optional[str]]]:
+    """Mengambil poster, banner, dan deskripsi anime dengan cache memori + file lokal."""
+    return fetch_posters(anime_ids, need_details=need_details)
 
 
 def _format_genres(genre_str: object, max_tags: int = 3) -> List[str]:
@@ -70,7 +73,7 @@ def _format_episodes(ep_val: object) -> str:
 
 
 def _format_rating(val: object) -> str:
-    if pd.isna(val):
+    if pd.isna(val) or val is None:
         return "-"
     try:
         return f"{float(val):.2f}"
@@ -79,7 +82,7 @@ def _format_rating(val: object) -> str:
 
 
 def _format_members(val: object) -> str:
-    if pd.isna(val):
+    if pd.isna(val) or val is None:
         return "-"
     try:
         return f"{int(float(val)):,}"
@@ -93,12 +96,17 @@ def _render_html(markup: str) -> None:
     st.markdown(cleaned, unsafe_allow_html=True)
 
 
+def _build_detail_href(anime_id: int, user_id: int, top_n: int) -> str:
+    """Membuat URL query param untuk membuka halaman detail anime di tab yang sama."""
+    return f"?anime={int(anime_id)}&user={int(user_id)}&top_n={int(top_n)}"
+
+
 def _inject_netflix_css() -> None:
-    """Menyuntikkan CSS kustom bertema streaming Netflix modern."""
+    """Menyuntikkan CSS kustom bertema streaming Netflix dengan Horizontal Carousel."""
     _render_html(
         """
         <style>
-        /* Latar belakang utama dan tata letak */
+        /* Latar belakang utama & padding aman di bawah header Streamlit */
         .stApp {
             background-color: #141414;
             color: #FFFFFF;
@@ -109,15 +117,15 @@ def _inject_netflix_css() -> None:
         .block-container,
         [data-testid="stMainBlockContainer"] {
             padding-top: 4.5rem !important;
-            padding-bottom: 3rem;
-            max-width: 1320px;
+            padding-bottom: 3.5rem;
+            max-width: 1360px;
         }
         [data-testid="stSidebar"] {
             background-color: #0F0F0F;
             border-right: 1px solid #262626;
         }
 
-        /* Header Brand ala Netflix */
+        /* Header Brand RAJAKUH */
         .nf-topbar {
             display: flex;
             align-items: center;
@@ -125,7 +133,7 @@ def _inject_netflix_css() -> None:
             flex-wrap: wrap;
             gap: 12px;
             padding: 0.5rem 0 1.1rem 0;
-            margin-top: 0.25rem;
+            margin-top: 0.2rem;
             border-bottom: 1px solid #262626;
             margin-bottom: 1.25rem;
         }
@@ -136,9 +144,9 @@ def _inject_netflix_css() -> None:
             flex-wrap: wrap;
         }
         .nf-logo {
-            font-size: 2rem;
+            font-size: 2.05rem;
             font-weight: 900;
-            letter-spacing: 2px;
+            letter-spacing: 2.5px;
             color: #E50914;
             line-height: 1.15;
             text-transform: uppercase;
@@ -149,7 +157,7 @@ def _inject_netflix_css() -> None:
             border: 1px solid rgba(229, 9, 20, 0.45);
             padding: 4px 10px;
             border-radius: 999px;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             font-weight: 700;
             letter-spacing: 0.6px;
         }
@@ -230,32 +238,41 @@ def _inject_netflix_css() -> None:
             margin-left: 6px;
         }
 
-        /* Hero Spotlight #1 ala Netflix */
+        /* Hero Spotlight #1 & Banner Detail Film ala Netflix */
         .nf-hero {
             position: relative;
             border-radius: 14px;
             overflow: hidden;
             border: 1px solid #2F2F2F;
-            margin-bottom: 2rem;
+            margin-bottom: 1.8rem;
             background-size: cover;
             background-position: center;
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
         }
         .nf-hero-overlay {
-            background: linear-gradient(95deg, rgba(16,16,16,0.97) 0%, rgba(16,16,16,0.90) 56%, rgba(16,16,16,0.62) 100%);
-            padding: 1.6rem 1.8rem;
+            background: linear-gradient(95deg, rgba(14,14,14,0.98) 0%, rgba(14,14,14,0.91) 58%, rgba(14,14,14,0.62) 100%);
+            padding: 1.7rem 1.9rem;
             display: flex;
-            gap: 1.6rem;
-            align-items: center;
+            gap: 1.7rem;
+            align-items: flex-start;
         }
         .nf-hero-poster {
-            width: 168px;
-            min-width: 168px;
+            width: 185px;
+            min-width: 185px;
             aspect-ratio: 2 / 3;
             object-fit: cover;
             border-radius: 10px;
             border: 2px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
+        }
+        .nf-detail-poster {
+            width: 225px;
+            min-width: 225px;
+            aspect-ratio: 2 / 3;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85);
         }
         .nf-hero-content {
             flex: 1;
@@ -274,7 +291,7 @@ def _inject_netflix_css() -> None:
             text-transform: uppercase;
         }
         .nf-hero-title {
-            font-size: 1.95rem;
+            font-size: 2rem;
             font-weight: 900;
             color: #FFFFFF;
             line-height: 1.15;
@@ -286,7 +303,7 @@ def _inject_netflix_css() -> None:
             flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 12px;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             color: #E5E5E5;
         }
         .nf-match-score {
@@ -297,8 +314,16 @@ def _inject_netflix_css() -> None:
             padding: 3px 10px;
             border-radius: 6px;
         }
+        .nf-user-rated-score {
+            color: #FBBF24;
+            font-weight: 800;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            padding: 3px 10px;
+            border-radius: 6px;
+        }
         .nf-meta-chip {
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.09);
             padding: 3px 9px;
             border-radius: 6px;
             font-size: 0.84rem;
@@ -307,36 +332,90 @@ def _inject_netflix_css() -> None:
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
         .nf-genre-tag {
             background: #262626;
-            border: 1px solid #3A3A3A;
-            color: #D4D4D4;
-            font-size: 0.75rem;
-            padding: 2px 9px;
+            border: 1px solid #3C3C3C;
+            color: #E0E0E0;
+            font-size: 0.77rem;
+            padding: 3px 10px;
             border-radius: 999px;
         }
         .nf-hero-note {
-            font-size: 0.88rem;
-            color: #BDBDBD;
-            line-height: 1.5;
-            max-width: 720px;
+            font-size: 0.9rem;
+            color: #CCCCCC;
+            line-height: 1.55;
+            max-width: 780px;
+            margin-bottom: 14px;
+        }
+        .nf-desc-box {
+            background: rgba(20, 20, 20, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 3px solid #E50914;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-top: 8px;
+        }
+        .nf-desc-heading {
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #FF7A7A;
+            margin-bottom: 6px;
+        }
+        .nf-desc-text {
+            font-size: 0.93rem;
+            color: #E5E5E5;
+            line-height: 1.62;
+            white-space: pre-line;
+        }
+        .nf-hero-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #E50914;
+            color: #FFFFFF !important;
+            text-decoration: none !important;
+            font-weight: 800;
+            font-size: 0.92rem;
+            padding: 9px 18px;
+            border-radius: 7px;
+            transition: background 0.18s ease, transform 0.18s ease;
+            box-shadow: 0 4px 16px rgba(229, 9, 20, 0.42);
+        }
+        .nf-hero-btn:hover {
+            background: #F6121D;
+            transform: translateY(-1px);
         }
 
-        /* Header Seksi Rak Poster */
+        /* Breadcrumb Detail Page */
+        .nf-breadcrumb {
+            font-size: 0.84rem;
+            color: #9CA3AF;
+            margin-bottom: 0.85rem;
+        }
+        .nf-breadcrumb b {
+            color: #FFFFFF;
+        }
+
+        /* Header Seksi Horizontal Carousel */
         .nf-section-head {
             display: flex;
             align-items: baseline;
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 8px;
-            margin: 1.4rem 0 0.9rem 0;
+            margin: 1.5rem 0 0.6rem 0;
             padding-left: 12px;
             border-left: 4px solid #E50914;
         }
         .nf-section-head.gold {
             border-left-color: #F59E0B;
+        }
+        .nf-section-head.purple {
+            border-left-color: #A855F7;
         }
         .nf-section-title {
             font-size: 1.32rem;
@@ -345,18 +424,53 @@ def _inject_netflix_css() -> None:
             margin: 0;
         }
         .nf-section-sub {
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             color: #A3A3A3;
         }
+        .nf-carousel-hint {
+            font-size: 0.78rem;
+            color: #8C8C8C;
+            margin-bottom: 6px;
+        }
 
-        /* Grid Top 1-10 ala Netflix */
-        .nf-grid {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 18px 16px;
-            margin-bottom: 1.1rem;
+        /* Horizontal Carousel 1 baris ala Netflix */
+        .nf-carousel {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            gap: 16px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x proximity;
+            scroll-behavior: smooth;
+            padding: 8px 4px 18px 4px;
+            margin-bottom: 0.65rem;
+            -webkit-overflow-scrolling: touch;
+        }
+        .nf-carousel::-webkit-scrollbar {
+            height: 9px;
+        }
+        .nf-carousel::-webkit-scrollbar-track {
+            background: #1E1E1E;
+            border-radius: 999px;
+        }
+        .nf-carousel::-webkit-scrollbar-thumb {
+            background: #4A4A4A;
+            border-radius: 999px;
+        }
+        .nf-carousel::-webkit-scrollbar-thumb:hover {
+            background: #E50914;
+        }
+        .nf-card-link {
+            flex: 0 0 210px;
+            width: 210px;
+            scroll-snap-align: start;
+            text-decoration: none !important;
+            color: inherit !important;
+            display: flex;
         }
         .nf-card {
+            width: 100%;
             background: #1B1B1B;
             border: 1px solid #2A2A2A;
             border-radius: 10px;
@@ -365,10 +479,10 @@ def _inject_netflix_css() -> None:
             display: flex;
             flex-direction: column;
         }
-        .nf-card:hover {
-            transform: translateY(-5px) scale(1.015);
+        .nf-card-link:hover .nf-card {
+            transform: translateY(-6px) scale(1.02);
             border-color: #E50914;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.78);
         }
         .nf-poster-wrap {
             position: relative;
@@ -386,8 +500,27 @@ def _inject_netflix_css() -> None:
         .nf-poster-grad {
             position: absolute;
             inset: 0;
-            background: linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.0) 35%, rgba(0,0,0,0.88) 100%);
+            background: linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.0) 38%, rgba(0,0,0,0.9) 100%);
             pointer-events: none;
+        }
+        .nf-hover-cta {
+            position: absolute;
+            bottom: 10px;
+            right: 8px;
+            background: rgba(229, 9, 20, 0.92);
+            color: #FFFFFF;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 5px;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            pointer-events: none;
+        }
+        .nf-card-link:hover .nf-hover-cta {
+            opacity: 1;
+            transform: translateY(0);
         }
         .nf-rank-pill {
             position: absolute;
@@ -395,18 +528,31 @@ def _inject_netflix_css() -> None:
             left: 8px;
             background: #E50914;
             color: #FFFFFF;
-            font-size: 0.76rem;
+            font-size: 0.74rem;
             font-weight: 900;
             padding: 3px 8px;
             border-radius: 5px;
             letter-spacing: 0.4px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+        }
+        .nf-match-pill {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: linear-gradient(135deg, #7C3AED 0%, #E50914 100%);
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 5px;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
         }
         .nf-rank-giant {
             position: absolute;
             bottom: 2px;
             left: 10px;
-            font-size: 3.6rem;
+            font-size: 3.5rem;
             font-weight: 900;
             line-height: 0.95;
             color: rgba(20, 20, 20, 0.88);
@@ -422,7 +568,7 @@ def _inject_netflix_css() -> None:
             background: rgba(15, 15, 15, 0.88);
             border: 1px solid rgba(70, 211, 105, 0.65);
             color: #46D369;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-weight: 800;
             padding: 3px 8px;
             border-radius: 6px;
@@ -451,7 +597,7 @@ def _inject_netflix_css() -> None:
             min-height: 2.34em;
         }
         .nf-card-meta {
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             color: #A3A3A3;
         }
         .nf-card-genres {
@@ -464,7 +610,7 @@ def _inject_netflix_css() -> None:
         .nf-mini-tag {
             background: #262626;
             color: #CCCCCC;
-            font-size: 0.68rem;
+            font-size: 0.67rem;
             padding: 2px 6px;
             border-radius: 4px;
         }
@@ -474,129 +620,14 @@ def _inject_netflix_css() -> None:
             color: #FFC1C1;
             font-weight: 700;
         }
-        .nf-match-pill {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            background: linear-gradient(135deg, #7C3AED 0%, #E50914 100%);
-            color: #FFFFFF;
-            font-size: 0.72rem;
-            font-weight: 900;
-            padding: 3px 8px;
-            border-radius: 5px;
-            letter-spacing: 0.3px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
-        }
-        .nf-rate-box {
-            background: linear-gradient(180deg, #1F1B18 0%, #171717 100%);
-            border: 1px solid #302A24;
-            border-top: 3px solid #F59E0B;
-            border-radius: 12px;
-            padding: 1rem 1.25rem;
-            margin: 1.8rem 0 1rem 0;
-        }
-        .nf-rate-title {
-            font-size: 1.15rem;
-            font-weight: 800;
-            color: #FFFFFF;
-            margin-bottom: 4px;
-        }
-        .nf-rate-desc {
-            font-size: 0.87rem;
-            color: #BDBDBD;
-            line-height: 1.45;
-        }
-        .nf-rate-preview {
-            display: flex;
-            gap: 14px;
-            align-items: center;
-            background: #1B1B1B;
-            border: 1px solid #2C2C2C;
-            border-radius: 10px;
-            padding: 10px 12px;
-            margin-top: 8px;
-        }
-        .nf-rate-poster {
-            width: 78px;
-            min-width: 78px;
-            aspect-ratio: 2 / 3;
-            object-fit: cover;
-            border-radius: 7px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-        }
-        .nf-rate-info-title {
-            font-size: 1rem;
-            font-weight: 800;
-            color: #FFFFFF;
-            line-height: 1.25;
-            margin-bottom: 4px;
-        }
-        .nf-rate-info-meta {
-            font-size: 0.8rem;
-            color: #A3A3A3;
-            margin-bottom: 6px;
-        }
-        .nf-star-status {
-            background: rgba(245, 158, 11, 0.14);
-            border: 1px solid rgba(245, 158, 11, 0.5);
-            border-radius: 10px;
-            padding: 0.7rem 0.95rem;
-            margin-top: 0.45rem;
-        }
-        .nf-star-status.low {
-            background: rgba(148, 163, 184, 0.14);
-            border-color: rgba(148, 163, 184, 0.45);
-        }
-        .nf-star-label {
-            font-size: 0.96rem;
-            font-weight: 800;
-            color: #FBBF24;
-        }
-        .nf-star-status.low .nf-star-label {
-            color: #E2E8F0;
-        }
-        .nf-star-sub {
-            font-size: 0.81rem;
-            color: #D4D4D4;
-            margin-top: 2px;
-        }
-        .nf-session-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 8px;
-        }
-        .nf-session-chip {
-            background: #232323;
-            border: 1px solid #3A3A3A;
-            color: #E5E5E5;
-            font-size: 0.76rem;
-            padding: 3px 9px;
-            border-radius: 999px;
-        }
-        .nf-prompt-empty {
-            background: #1A1A1A;
-            border: 1px dashed #3A3A3A;
-            border-radius: 10px;
-            padding: 1rem 1.2rem;
-            color: #B3B3B3;
-            font-size: 0.88rem;
-            margin-top: 0.75rem;
-        }
-        .nf-section-head.purple {
-            border-left-color: #A855F7;
-        }
 
-        /* Responsif untuk layar lebih kecil */
-        @media (max-width: 1100px) {
-            .nf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        /* Responsif untuk layar kecil */
+        @media (max-width: 900px) {
             .nf-user-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (max-width: 700px) {
-            .nf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .nf-hero-overlay { flex-direction: column; align-items: flex-start; }
-            .nf-hero-poster { width: 135px; min-width: 135px; }
-            .nf-hero-title { font-size: 1.4rem; }
+            .nf-hero-poster, .nf-detail-poster { width: 150px; min-width: 150px; }
+            .nf-hero-title { font-size: 1.45rem; }
+            .nf-card-link { flex: 0 0 175px; width: 175px; }
         }
         </style>
         """
@@ -609,10 +640,12 @@ def _render_hero_card(
     user_id: int,
     top_n: int,
 ) -> None:
-    """Merender banner Hero Spotlight untuk rekomendasi peringkat #1 tertinggi."""
-    title = html.escape(str(top_row["name"]))
+    """Merender banner Hero Spotlight #1 dengan tombol masuk ke Halaman Detail Anime."""
+    aid = int(top_row["anime_id"])
+    raw_title = str(top_row["name"])
+    title = html.escape(raw_title)
     poster_url = poster_info.get("poster") or fallback_poster_data_uri(
-        str(top_row["name"]), poster_info.get("color") or "#E50914"
+        raw_title, poster_info.get("color") or "#E50914"
     )
     banner_url = poster_info.get("banner") or poster_url
     pred_score = _format_rating(top_row["pred_rating"])
@@ -625,6 +658,17 @@ def _render_hero_card(
         for g in _format_genres(top_row["genre"], max_tags=5)
     )
 
+    raw_desc = poster_info.get("description")
+    if raw_desc:
+        short_desc = raw_desc if len(raw_desc) <= 230 else raw_desc[:227].rsplit(" ", 1)[0] + "..."
+        desc_html = html.escape(short_desc)
+    else:
+        desc_html = (
+            f"Rekomendasi peringkat <b>#1 tertinggi</b> dari <b>Top {top_n}</b> anime yang belum pernah "
+            f"ditonton oleh <b>Active User #{user_id}</b> berdasarkan prediksi model NeuMF (GMF + MLP)."
+        )
+
+    detail_href = _build_detail_href(aid, user_id, top_n)
     hero_html = f"""
     <div class="nf-hero" style="background-image: url('{html.escape(banner_url, quote=True)}');">
       <div class="nf-hero-overlay">
@@ -639,10 +683,8 @@ def _render_hero_card(
             <span class="nf-meta-chip">👥 {members} Members</span>
           </div>
           <div class="nf-genre-row">{genres_html}</div>
-          <div class="nf-hero-note">
-            Rekomendasi peringkat <b>#1 tertinggi</b> dari <b>Top {top_n}</b> anime yang belum pernah ditonton
-            oleh <b>Active User #{user_id}</b>, dihitung menggunakan arsitektur Neural Matrix Factorization (GMF + MLP).
-          </div>
+          <div class="nf-hero-note">{desc_html}</div>
+          <a class="nf-hero-btn" href="{detail_href}" target="_self">▶ Lihat Detail, Deskripsi &amp; Anime Serupa</a>
         </div>
       </div>
     </div>
@@ -650,11 +692,13 @@ def _render_hero_card(
     _render_html(hero_html)
 
 
-def _render_recommendation_grid(
+def _render_recommendation_carousel(
     rec_df: pd.DataFrame,
     posters_map: Dict[int, Dict[str, Optional[str]]],
+    user_id: int,
+    top_n: int,
 ) -> None:
-    """Merender grid kartu poster Top 1-N bergaya Netflix Top 10."""
+    """Merender Horizontal Carousel 1 baris Top 1-N bergaya Netflix (tiap kartu bisa diklik)."""
     cards_html = []
     for _, row in rec_df.iterrows():
         rank = int(row["rank"])
@@ -673,33 +717,42 @@ def _render_recommendation_grid(
             f'<span class="nf-mini-tag">{html.escape(g)}</span>'
             for g in _format_genres(row["genre"], max_tags=2)
         )
+        href = _build_detail_href(aid, user_id, top_n)
 
         card = f"""
-        <div class="nf-card">
-          <div class="nf-poster-wrap">
-            <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
-            <div class="nf-poster-grad"></div>
-            <div class="nf-rank-pill">TOP #{rank}</div>
-            <div class="nf-score-badge">★ {pred_score}</div>
-            <div class="nf-rank-giant">{rank}</div>
+        <a class="nf-card-link" href="{href}" target="_self" title="Klik untuk melihat detail {title}">
+          <div class="nf-card">
+            <div class="nf-poster-wrap">
+              <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
+              <div class="nf-poster-grad"></div>
+              <div class="nf-rank-pill">TOP #{rank}</div>
+              <div class="nf-score-badge">★ {pred_score}</div>
+              <div class="nf-rank-giant">{rank}</div>
+              <div class="nf-hover-cta">Detail →</div>
+            </div>
+            <div class="nf-card-body">
+              <div class="nf-card-title">{title}</div>
+              <div class="nf-card-meta">{anime_type} • {episodes} • MAL {mal_score}</div>
+              <div class="nf-card-genres">{genres_html}</div>
+            </div>
           </div>
-          <div class="nf-card-body">
-            <div class="nf-card-title" title="{title}">{title}</div>
-            <div class="nf-card-meta">{anime_type} • {episodes} • MAL {mal_score}</div>
-            <div class="nf-card-genres">{genres_html}</div>
-          </div>
-        </div>
+        </a>
         """
         cards_html.append(card)
 
-    _render_html(f'<div class="nf-grid">{"".join(cards_html)}</div>')
+    _render_html(
+        f'<div class="nf-carousel-hint">◀ Geser ke kanan/kiri untuk melihat Peringkat #1 – #{len(rec_df)} • Klik poster mana saja untuk membuka deskripsi &amp; rekomendasi anime serupa ▶</div>'
+        f'<div class="nf-carousel">{"".join(cards_html)}</div>'
+    )
 
 
-def _render_history_grid(
+def _render_history_carousel(
     history_df: pd.DataFrame,
     posters_map: Dict[int, Dict[str, Optional[str]]],
+    user_id: int,
+    top_n: int,
 ) -> None:
-    """Merender grid poster riwayat anime dengan rating tertinggi milik user."""
+    """Merender Horizontal Carousel riwayat anime dengan rating tertinggi milik user."""
     cards_html = []
     for _, row in history_df.iterrows():
         aid = int(row["anime_id"])
@@ -717,33 +770,41 @@ def _render_history_grid(
             f'<span class="nf-mini-tag">{html.escape(g)}</span>'
             for g in _format_genres(row["genre"], max_tags=2)
         )
+        href = _build_detail_href(aid, user_id, top_n)
 
         card = f"""
-        <div class="nf-card">
-          <div class="nf-poster-wrap">
-            <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
-            <div class="nf-poster-grad"></div>
-            <div class="nf-score-badge gold">★ User {user_rating}</div>
+        <a class="nf-card-link" href="{href}" target="_self" title="Klik untuk melihat detail {title}">
+          <div class="nf-card">
+            <div class="nf-poster-wrap">
+              <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
+              <div class="nf-poster-grad"></div>
+              <div class="nf-score-badge gold">★ User {user_rating}</div>
+              <div class="nf-hover-cta">Detail →</div>
+            </div>
+            <div class="nf-card-body">
+              <div class="nf-card-title">{title}</div>
+              <div class="nf-card-meta">{anime_type} • {episodes} • MAL {mal_score}</div>
+              <div class="nf-card-genres">{genres_html}</div>
+            </div>
           </div>
-          <div class="nf-card-body">
-            <div class="nf-card-title" title="{title}">{title}</div>
-            <div class="nf-card-meta">{anime_type} • {episodes} • MAL {mal_score}</div>
-            <div class="nf-card-genres">{genres_html}</div>
-          </div>
-        </div>
+        </a>
         """
         cards_html.append(card)
 
-    _render_html(f'<div class="nf-grid">{"".join(cards_html)}</div>')
+    _render_html(
+        '<div class="nf-carousel-hint">◀ Geser ke kanan/kiri • Klik poster untuk melihat deskripsi &amp; rekomendasi anime serupa ▶</div>'
+        f'<div class="nf-carousel">{"".join(cards_html)}</div>'
+    )
 
 
-def _render_similar_grid(
+def _render_similar_carousel(
     sim_df: pd.DataFrame,
     posters_map: Dict[int, Dict[str, Optional[str]]],
     source_genres: set,
-    is_positive_rating: bool = True,
+    user_id: int,
+    top_n: int,
 ) -> None:
-    """Merender grid poster anime serupa berdasarkan genre setelah user memberi rating bintang."""
+    """Merender Horizontal Carousel anime serupa berdasarkan genre di bawah deskripsi anime."""
     cards_html = []
     for _, row in sim_df.iterrows():
         rank = int(row["rank"])
@@ -760,7 +821,6 @@ def _render_similar_grid(
         episodes = html.escape(_format_episodes(row["episodes"]))
         match_pct = int(row["genre_match_pct"])
 
-        # Prioritaskan menampilkan genre yang cocok terlebih dahulu
         all_genres = _format_genres(row["genre"], max_tags=6)
         matched = [g for g in all_genres if g in source_genres]
         others = [g for g in all_genres if g not in source_genres]
@@ -769,32 +829,181 @@ def _render_similar_grid(
             f'<span class="nf-mini-tag{" match" if g in source_genres else ""}">{html.escape(g)}</span>'
             for g in display_genres
         )
-
-        badge_text = (
-            f"🎯 {match_pct}% Cocok"
-            if (is_positive_rating and match_pct > 0)
-            else f"✨ Alternatif #{rank}"
-        )
+        href = _build_detail_href(aid, user_id, top_n)
 
         card = f"""
-        <div class="nf-card">
-          <div class="nf-poster-wrap">
-            <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
-            <div class="nf-poster-grad"></div>
-            <div class="nf-match-pill">{badge_text}</div>
-            <div class="nf-score-badge">★ {pred_score}</div>
-            <div class="nf-rank-giant">{rank}</div>
+        <a class="nf-card-link" href="{href}" target="_self" title="Klik untuk melihat detail {title}">
+          <div class="nf-card">
+            <div class="nf-poster-wrap">
+              <img class="nf-poster-img" src="{html.escape(poster_url, quote=True)}" alt="{title}" loading="lazy" />
+              <div class="nf-poster-grad"></div>
+              <div class="nf-match-pill">🎯 {match_pct}% Cocok</div>
+              <div class="nf-score-badge">★ {pred_score}</div>
+              <div class="nf-rank-giant">{rank}</div>
+              <div class="nf-hover-cta">Detail →</div>
+            </div>
+            <div class="nf-card-body">
+              <div class="nf-card-title">{title}</div>
+              <div class="nf-card-meta">{anime_type} • {episodes} • MAL {mal_score}</div>
+              <div class="nf-card-genres">{genres_html}</div>
+            </div>
           </div>
-          <div class="nf-card-body">
-            <div class="nf-card-title" title="{title}">{title}</div>
-            <div class="nf-card-meta">{anime_type} • {episodes} • MAL {mal_score}</div>
-            <div class="nf-card-genres">{genres_html}</div>
-          </div>
-        </div>
+        </a>
         """
         cards_html.append(card)
 
-    _render_html(f'<div class="nf-grid">{"".join(cards_html)}</div>')
+    _render_html(
+        '<div class="nf-carousel-hint">◀ Geser ke kanan/kiri • Klik poster mana saja untuk pindah ke halaman detail anime tersebut ▶</div>'
+        f'<div class="nf-carousel">{"".join(cards_html)}</div>'
+    )
+
+
+def _render_anime_detail_view(
+    anime_id: int,
+    user_id: int,
+    top_n: int,
+    artifacts,
+) -> None:
+    """Merender Halaman Detail Film/Anime ala Netflix: Banner, Deskripsi/Sinopsis, & Carousel Anime Serupa."""
+    _, _, anime_df, _ = artifacts
+    matches = anime_df[anime_df["anime_id"] == int(anime_id)]
+    if matches.empty:
+        st.error(f"Anime dengan ID {anime_id} tidak ditemukan dalam katalog.")
+        if st.button("← Kembali ke Beranda RAJAKUH", type="primary"):
+            st.query_params.pop("anime", None)
+            st.rerun()
+        return
+
+    row = matches.iloc[0]
+    raw_title = str(row["name"])
+    title = html.escape(raw_title)
+    genres_list = _format_genres(row["genre"], max_tags=10)
+    source_genres = {g for g in genres_list if g != "Anime"}
+
+    # Tombol kembali ke beranda
+    if st.button("← Kembali ke Beranda RAJAKUH", type="primary"):
+        st.query_params.pop("anime", None)
+        st.rerun()
+
+    _render_html(
+        f'<div class="nf-breadcrumb">Beranda RAJAKUH › Active User #{user_id} › Detail Anime › <b>{title}</b></div>'
+    )
+
+    # Ambil detail sinopsis + poster + skor NCF
+    with st.spinner("Memuat detail & deskripsi anime..."):
+        detail_info = get_cached_posters((int(anime_id),), need_details=True).get(int(anime_id)) or {}
+    scores = get_anime_detail_scores(int(anime_id), user_id=user_id, artifacts=artifacts)
+
+    poster_url = detail_info.get("poster") or fallback_poster_data_uri(
+        raw_title, detail_info.get("color") or "#E50914"
+    )
+    banner_url = detail_info.get("banner") or poster_url
+    anime_type = html.escape(str(row["type"]) if pd.notna(row["type"]) else "Anime")
+    episodes = html.escape(_format_episodes(row["episodes"]))
+    mal_score = _format_rating(row["rating"])
+    members = html.escape(_format_members(row["members"]))
+
+    extra_chips = []
+    if detail_info.get("year"):
+        extra_chips.append(f"📅 {html.escape(str(detail_info['year']))}")
+    if detail_info.get("duration"):
+        extra_chips.append(f"⏱ {html.escape(str(detail_info['duration']))} mnt/eps")
+    if detail_info.get("studio"):
+        extra_chips.append(f"🎬 {html.escape(str(detail_info['studio']))}")
+
+    score_chips_html = ""
+    if scores.get("pred_rating") is not None:
+        score_chips_html += (
+            f'<span class="nf-match-score">★ {scores["pred_rating"]:.2f} / 10 Prediksi NCF (User #{user_id})</span>'
+        )
+    if scores.get("actual_rating") is not None:
+        score_chips_html += (
+            f'<span class="nf-user-rated-score">★ Rating Asli User #{user_id}: {scores["actual_rating"]:.0f}/10</span>'
+        )
+    score_chips_html += f'<span class="nf-meta-chip">MAL ★ {mal_score}</span>'
+    score_chips_html += f'<span class="nf-meta-chip">{anime_type} • {episodes}</span>'
+    score_chips_html += f'<span class="nf-meta-chip">👥 {members} Members</span>'
+    for chip in extra_chips:
+        score_chips_html += f'<span class="nf-meta-chip">{chip}</span>'
+
+    genres_html = "".join(
+        f'<span class="nf-genre-tag">{html.escape(g)}</span>' for g in genres_list
+    )
+
+    synopsis_raw = detail_info.get("description")
+    if synopsis_raw:
+        synopsis_html = html.escape(synopsis_raw)
+    else:
+        synopsis_html = html.escape(
+            f"{raw_title} adalah anime bertipe {row['type'] if pd.notna(row['type']) else 'Anime'} "
+            f"dengan genre {', '.join(genres_list)} ({_format_episodes(row['episodes'])}, "
+            f"skor komunitas MyAnimeList {_format_rating(row['rating'])} dari {_format_members(row['members'])} anggota)."
+        )
+
+    detail_banner_html = f"""
+    <div class="nf-hero" style="background-image: url('{html.escape(banner_url, quote=True)}');">
+      <div class="nf-hero-overlay">
+        <img class="nf-detail-poster" src="{html.escape(poster_url, quote=True)}" alt="{title}" />
+        <div class="nf-hero-content">
+          <div class="nf-hero-kicker">Detail Anime • RAJAKUH</div>
+          <div class="nf-hero-title">{title}</div>
+          <div class="nf-hero-meta">{score_chips_html}</div>
+          <div class="nf-genre-row">{genres_html}</div>
+          <div class="nf-desc-box">
+            <div class="nf-desc-heading">📖 Deskripsi / Sinopsis</div>
+            <div class="nf-desc-text">{synopsis_html}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+    _render_html(detail_banner_html)
+
+    # Tepat di bawah deskripsi: Horizontal Carousel Anime Serupa Berdasarkan Genre ("More Like This")
+    sim_df = recommend_similar_by_genre(
+        anime_id=int(anime_id),
+        user_id=user_id,
+        stars=5,
+        n=10,
+        artifacts=artifacts,
+    )
+    sim_ids = tuple(int(x) for x in sim_df["anime_id"].tolist())
+    with st.spinner("Memuat poster rekomendasi anime serupa..."):
+        sim_posters = get_cached_posters(sim_ids)
+
+    _render_html(
+        f"""
+        <div class="nf-section-head purple">
+          <div class="nf-section-title">🎯 Rekomendasi Anime Serupa dengan "{title}"</div>
+          <div class="nf-section-sub">Genre mirip ({html.escape(', '.join(genres_list[:5]))}) • Diurutkan dari kemiripan genre &amp; prediksi rating NCF User #{user_id}</div>
+        </div>
+        """
+    )
+    _render_similar_carousel(
+        sim_df=sim_df,
+        posters_map=sim_posters,
+        source_genres=source_genres,
+        user_id=user_id,
+        top_n=top_n,
+    )
+
+    sim_display = sim_df[
+        ["rank", "name", "genre", "shared_genres", "genre_match_pct", "type", "episodes", "rating", "pred_rating"]
+    ].rename(
+        columns={
+            "rank": "Peringkat",
+            "name": "Judul",
+            "genre": "Genre",
+            "shared_genres": "Genre Sama",
+            "genre_match_pct": "Kecocokan Genre (%)",
+            "type": "Tipe",
+            "episodes": "Episode",
+            "rating": "Rating MAL",
+            "pred_rating": "Prediksi NCF",
+        }
+    )
+    with st.expander(f'📋 Lihat Tabel Detail Anime Serupa untuk "{raw_title}"'):
+        st.dataframe(sim_display, width="stretch", hide_index=True)
 
 
 def _set_selected_user(uid: int) -> None:
@@ -809,43 +1018,8 @@ def _set_random_user(valid_users: List[int]) -> None:
     st.session_state["user_id_input"] = int(random.choice(choices))
 
 
-def main() -> None:
-    """Fungsi utama aplikasi Streamlit bergaya Netflix."""
-    st.set_page_config(
-        page_title="Rajakuh • Rekomendasi Anime",
-        page_icon="🎬",
-        layout="wide",
-        initial_sidebar_state="expanded",
-    )
-    _inject_netflix_css()
-
-    artifacts = get_cached_artifacts()
-    _, _, anime_df, ratings_df = artifacts
-    valid_users = active_users(ratings_df)
-    valid_users_set = set(valid_users)
-    quick_users = valid_users[:5]
-
-    if "user_id_input" not in st.session_state:
-        st.session_state["user_id_input"] = int(quick_users[0]) if quick_users else 1
-
-    # Header utama bergaya Netflix
-    _render_html(
-        """
-        <div class="nf-topbar">
-          <div>
-            <div class="nf-brand-group">
-              <div class="nf-logo">RAJAKUH</div>
-              <span class="nf-pill">NEURAL COLLABORATIVE FILTERING (NeuMF)</span>
-            </div>
-            <div class="nf-subtitle">
-              Sistem Pemberi Rekomendasi Anime Model-Based Collaborative Filtering — Menampilkan Top Rekomendasi dari Prediksi Rating Tertinggi
-            </div>
-          </div>
-        </div>
-        """
-    )
-
-    # Sidebar: informasi model & evaluasi 5-Fold CV
+def _render_sidebar() -> None:
+    """Merender sidebar informasi model NeuMF, statistik dataset, dan hasil 5-Fold CV."""
     with st.sidebar:
         st.markdown("### 🧠 Informasi Model")
         st.markdown(
@@ -877,6 +1051,82 @@ def main() -> None:
             display_summary["std"] = display_summary["std"].map(lambda v: f"{v:.4f}")
             display_summary.columns = ["Metrik", "Rata-rata", "Std Dev"]
             st.dataframe(display_summary, width="stretch", hide_index=True)
+
+
+def main() -> None:
+    """Fungsi utama aplikasi web RAJAKUH (Beranda Horizontal Carousel + Halaman Detail Film)."""
+    st.set_page_config(
+        page_title="Rajakuh • Rekomendasi Anime",
+        page_icon="🎬",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+    _inject_netflix_css()
+
+    artifacts = get_cached_artifacts()
+    _, _, anime_df, ratings_df = artifacts
+    valid_users = active_users(ratings_df)
+    valid_users_set = set(valid_users)
+    quick_users = valid_users[:5]
+
+    # Sinkronkan query params (jika datang dari klik kartu poster)
+    qp_user = st.query_params.get("user")
+    qp_top_n = st.query_params.get("top_n")
+    qp_anime = st.query_params.get("anime")
+
+    if "user_id_input" not in st.session_state:
+        default_uid = int(quick_users[0]) if quick_users else 1
+        if qp_user is not None:
+            try:
+                default_uid = int(qp_user)
+            except ValueError:
+                pass
+        st.session_state["user_id_input"] = default_uid
+
+    if "top_n_slider" not in st.session_state:
+        default_top_n = 10
+        if qp_top_n is not None:
+            try:
+                default_top_n = max(5, min(20, int(qp_top_n)))
+            except ValueError:
+                pass
+        st.session_state["top_n_slider"] = default_top_n
+
+    # Header utama RAJAKUH
+    _render_html(
+        """
+        <div class="nf-topbar">
+          <div>
+            <div class="nf-brand-group">
+              <div class="nf-logo">RAJAKUH</div>
+              <span class="nf-pill">NEURAL COLLABORATIVE FILTERING (NeuMF)</span>
+            </div>
+            <div class="nf-subtitle">
+              Sistem Pemberi Rekomendasi Anime Model-Based Collaborative Filtering — Klik Poster Anime untuk Melihat Deskripsi &amp; Rekomendasi Genre Serupa
+            </div>
+          </div>
+        </div>
+        """
+    )
+
+    _render_sidebar()
+
+    # Jika URL memiliki parameter ?anime=<id>, tampilkan Halaman Detail Film ala Netflix
+    if qp_anime is not None:
+        try:
+            detail_anime_id = int(qp_anime)
+            current_uid = int(st.session_state["user_id_input"])
+            if current_uid not in valid_users_set and valid_users:
+                current_uid = int(valid_users[0])
+            _render_anime_detail_view(
+                anime_id=detail_anime_id,
+                user_id=current_uid,
+                top_n=int(st.session_state["top_n_slider"]),
+                artifacts=artifacts,
+            )
+            return
+        except ValueError:
+            st.query_params.pop("anime", None)
 
     # Panel Pemilihan Active User ID & Jumlah Rekomendasi yang Jelas
     _render_html(
@@ -924,15 +1174,15 @@ def main() -> None:
             "Jumlah Rekomendasi Ditampilkan (Top-N)",
             min_value=5,
             max_value=20,
-            value=10,
             step=1,
-            help="Default 10 (Top 1–10 ala Netflix), diurutkan dari prediksi rating tertinggi.",
+            key="top_n_slider",
+            help="Default 10 (Top 1–10 Horizontal Carousel ala Netflix), diurutkan dari prediksi rating tertinggi.",
         )
         _render_html(
             f"""
             <div class="nf-count-callout">
               <div class="nf-count-main">🎬 Menampilkan Top {top_n} Rekomendasi</div>
-              <div class="nf-count-sub">Diurutkan dari prediksi rating tertinggi: Peringkat <b>#1</b> sampai <b>#{top_n}</b></div>
+              <div class="nf-count-sub">Horizontal Carousel dari prediksi rating tertinggi: Peringkat <b>#1</b> sampai <b>#{top_n}</b></div>
             </div>
             """
         )
@@ -961,6 +1211,12 @@ def main() -> None:
     )
     with st.spinner("Memuat poster anime..."):
         posters_map = get_cached_posters(all_ids)
+        if not rec_df.empty:
+            top1_aid = int(rec_df.iloc[0]["anime_id"])
+            top1_detail = get_cached_posters((top1_aid,), need_details=True).get(top1_aid)
+            if top1_detail:
+                posters_map = dict(posters_map)
+                posters_map[top1_aid] = top1_detail
 
     # Strip Profil Active User
     _render_html(
@@ -986,6 +1242,29 @@ def main() -> None:
         """
     )
 
+    # Pencarian cepat untuk langsung membuka Halaman Detail Anime mana pun
+    catalog_sorted = anime_df.sort_values(by=["members", "rating"], ascending=[False, False])
+    anime_lookup = anime_df.set_index("anime_id")
+    search_ids = catalog_sorted["anime_id"].astype(int).tolist()
+    col_search, col_go = st.columns([4, 1], vertical_alignment="bottom")
+    with col_search:
+        chosen_search_id = st.selectbox(
+            "🔍 Atau cari & buka halaman detail dari 5.105 judul anime:",
+            options=search_ids,
+            format_func=lambda aid: f"{anime_lookup.loc[aid, 'name']} ({', '.join(_format_genres(anime_lookup.loc[aid, 'genre'], max_tags=2))})",
+            index=None,
+            placeholder="Ketik judul anime (misal: Naruto, Monster, Fate/Zero, Death Note)...",
+            key="search_detail_selectbox",
+        )
+    with col_go:
+        if st.button("📖 Buka Detail", width="stretch", disabled=(chosen_search_id is None)):
+            st.query_params["anime"] = str(int(chosen_search_id))
+            st.query_params["user"] = str(user_id_int)
+            st.query_params["top_n"] = str(int(top_n))
+            st.rerun()
+
+    st.write("")
+
     # 1. Hero Spotlight untuk Peringkat #1 Prediksi Tertinggi
     if not rec_df.empty:
         top1_row = rec_df.iloc[0]
@@ -996,16 +1275,16 @@ def main() -> None:
             top_n=top_n,
         )
 
-    # 2. Grid Rekomendasi Top 1 - N ala Netflix
+    # 2. Horizontal Carousel Rekomendasi Top 1 - N ala Netflix
     _render_html(
         f"""
         <div class="nf-section-head">
           <div class="nf-section-title">🔥 Top {len(rec_df)} Rekomendasi Anime Untuk Active User #{user_id_int}</div>
-          <div class="nf-section-sub">Urutan Peringkat #1 sampai #{len(rec_df)} • Prediksi Rating Tertinggi (Skala 1–10)</div>
+          <div class="nf-section-sub">Horizontal Carousel • Peringkat #1 sampai #{len(rec_df)} berdasarkan Prediksi Rating Tertinggi</div>
         </div>
         """
     )
-    _render_recommendation_grid(rec_df, posters_map)
+    _render_recommendation_carousel(rec_df, posters_map, user_id=user_id_int, top_n=top_n)
 
     rec_display = rec_df[
         ["rank", "name", "genre", "type", "episodes", "rating", "members", "pred_rating"]
@@ -1024,218 +1303,16 @@ def main() -> None:
     with st.expander(f"📋 Lihat Tabel Detail Top-{len(rec_df)} Rekomendasi"):
         st.dataframe(rec_display, width="stretch", hide_index=True)
 
-    # 2B. Fitur Rating Bintang Interaktif & Rekomendasi Anime Serupa Berdasarkan Genre (Ala Netflix)
-    if "session_ratings" not in st.session_state:
-        st.session_state["session_ratings"] = {}
-
-    _render_html(
-        """
-        <div class="nf-rate-box">
-          <div class="nf-rate-title">⭐ Beri Rating Bintang Anime — Rekomendasi Serupa Berdasarkan Genre</div>
-          <div class="nf-rate-desc">
-            Pilih judul anime dari daftar rekomendasi atau cari dari <b>5.105 anime</b>, lalu klik <b>rating bintang (1–5 ★)</b>
-            seperti di Netflix. Sistem akan langsung memunculkan <b>Top 10 anime dengan genre serupa</b> beserta skor prediksi NCF di bawahnya!
-          </div>
-        </div>
-        """
-    )
-
-    # Susun pilihan anime: Top rekomendasi user di paling atas, lalu katalog anime populer lainnya
-    rec_id_order = rec_df["anime_id"].astype(int).tolist()
-    rec_rank_map = {int(r["anime_id"]): int(r["rank"]) for _, r in rec_df.iterrows()}
-    catalog_sorted = anime_df.sort_values(by=["members", "rating"], ascending=[False, False])
-    other_ids = [
-        int(aid) for aid in catalog_sorted["anime_id"].tolist() if int(aid) not in rec_rank_map
-    ]
-    ordered_anime_ids = rec_id_order + other_ids
-    anime_lookup = anime_df.set_index("anime_id")
-
-    def _format_anime_option(aid: int) -> str:
-        row_info = anime_lookup.loc[aid]
-        name = str(row_info["name"])
-        g_short = ", ".join(_format_genres(row_info["genre"], max_tags=2))
-        if aid in rec_rank_map:
-            return f"⭐ [Top #{rec_rank_map[aid]}] {name} ({g_short})"
-        return f"🎬 {name} ({g_short})"
-
-    col_pick, col_star = st.columns([1.35, 1], gap="large")
-    with col_pick:
-        selected_rate_id = st.selectbox(
-            "Pilih atau cari judul anime yang ingin kamu beri rating bintang:",
-            options=ordered_anime_ids,
-            format_func=_format_anime_option,
-            key="rate_anime_selectbox",
-        )
-        sel_row = anime_lookup.loc[selected_rate_id]
-        sel_poster_info = get_cached_posters((int(selected_rate_id),)).get(int(selected_rate_id)) or {}
-        sel_poster_url = sel_poster_info.get("poster") or fallback_poster_data_uri(
-            str(sel_row["name"]), sel_poster_info.get("color") or "#F59E0B"
-        )
-        sel_genres_list = _format_genres(sel_row["genre"], max_tags=5)
-        sel_genres_html = "".join(
-            f'<span class="nf-mini-tag">{html.escape(g)}</span>' for g in sel_genres_list
-        )
-        _render_html(
-            f"""
-            <div class="nf-rate-preview">
-              <img class="nf-rate-poster" src="{html.escape(sel_poster_url, quote=True)}" alt="{html.escape(str(sel_row['name']))}" />
-              <div>
-                <div class="nf-rate-info-title">{html.escape(str(sel_row['name']))}</div>
-                <div class="nf-rate-info-meta">
-                  {html.escape(str(sel_row['type']) if pd.notna(sel_row['type']) else 'Anime')} •
-                  {html.escape(_format_episodes(sel_row['episodes']))} •
-                  MAL ★ {_format_rating(sel_row['rating'])} •
-                  👥 {_format_members(sel_row['members'])} Members
-                </div>
-                <div class="nf-card-genres">{sel_genres_html}</div>
-              </div>
-            </div>
-            """
-        )
-
-    with col_star:
-        st.markdown("**Klik Bintang untuk Memberi Rating (1 – 5 ★):**")
-        star_idx = st.feedback("stars", key=f"star_feedback_{selected_rate_id}")
-
-        star_labels = {
-            1: ("Tidak Suka", "setara skor 2/10"),
-            2: ("Kurang Suka", "setara skor 4/10"),
-            3: ("Cukup Suka", "setara skor 6/10"),
-            4: ("Suka", "setara skor 8/10"),
-            5: ("Sangat Suka!", "setara skor 10/10"),
-        }
-
-        if star_idx is not None:
-            stars_val = int(star_idx) + 1
-            st.session_state["session_ratings"][int(selected_rate_id)] = {
-                "name": str(sel_row["name"]),
-                "stars": stars_val,
-                "genre": str(sel_row["genre"]) if pd.notna(sel_row["genre"]) else "",
-            }
-            st.session_state["last_rated_anime_id"] = int(selected_rate_id)
-            label_text, equiv_text = star_labels[stars_val]
-            stars_visual = "★" * stars_val + "☆" * (5 - stars_val)
-            status_cls = "nf-star-status" if stars_val >= 3 else "nf-star-status low"
-            desc_msg = (
-                "Menampilkan Top 10 anime dengan genre serupa di bawah ini!"
-                if stars_val >= 3
-                else "Menampilkan Top 10 rekomendasi alternatif dengan genre berbeda di bawah ini!"
-            )
-            _render_html(
-                f"""
-                <div class="{status_cls}">
-                  <div class="nf-star-label">{stars_visual} ({stars_val}/5 — {label_text}, {equiv_text})</div>
-                  <div class="nf-star-sub">{desc_msg}</div>
-                </div>
-                """
-            )
-        else:
-            _render_html(
-                """
-                <div class="nf-prompt-empty">
-                  👆 Klik <b>1 sampai 5 bintang</b> di atas untuk memberi rating pada anime ini.
-                  Rekomendasi anime dengan <b>genre serupa</b> akan langsung muncul otomatis di bawah!
-                </div>
-                """
-            )
-
-        # Tampilkan daftar judul yang sudah diberi rating bintang pada sesi ini
-        if st.session_state["session_ratings"]:
-            chips = "".join(
-                f'<span class="nf-session-chip">{html.escape(info["name"])} '
-                f'<b style="color:#FBBF24;">{"★" * info["stars"]}</b></span>'
-                for info in list(st.session_state["session_ratings"].values())[-5:]
-            )
-            _render_html(
-                f"""
-                <div style="margin-top:10px; font-size:0.78rem; color:#9CA3AF;">Baru kamu beri rating di sesi ini:</div>
-                <div class="nf-session-chips">{chips}</div>
-                """
-            )
-
-    # Tampilkan rak poster anime serupa jika anime aktif (atau terakhir dirating) sudah diberi bintang
-    active_rated_id = None
-    if int(selected_rate_id) in st.session_state["session_ratings"]:
-        active_rated_id = int(selected_rate_id)
-    elif st.session_state.get("last_rated_anime_id") in st.session_state["session_ratings"]:
-        active_rated_id = int(st.session_state["last_rated_anime_id"])
-
-    if active_rated_id is not None:
-        rated_meta = st.session_state["session_ratings"][active_rated_id]
-        rated_stars = int(rated_meta["stars"])
-        rated_name = rated_meta["name"]
-        rated_genres = {
-            g.strip() for g in rated_meta["genre"].split(",") if g.strip()
-        }
-        is_positive = rated_stars >= 3
-        stars_visual_hdr = "★" * rated_stars + "☆" * (5 - rated_stars)
-
-        sim_df = recommend_similar_by_genre(
-            anime_id=active_rated_id,
-            user_id=user_id_int,
-            stars=rated_stars,
-            n=10,
-            artifacts=artifacts,
-        )
-        sim_ids = tuple(int(x) for x in sim_df["anime_id"].tolist())
-        with st.spinner("Memuat poster anime serupa..."):
-            sim_posters = get_cached_posters(sim_ids)
-
-        if is_positive:
-            sec_title = f'🎯 Karena Kamu Memberi {stars_visual_hdr} ({rated_stars}/5) untuk "{html.escape(rated_name)}"'
-            sec_sub = (
-                f"Top 10 Anime Serupa Berdasarkan Genre ({html.escape(', '.join(sorted(rated_genres)) or 'Anime')}) "
-                f"• Gabungan Kemiripan Genre & Prediksi NCF User #{user_id_int}"
-            )
-        else:
-            sec_title = f'🔄 Karena Kamu Memberi {stars_visual_hdr} ({rated_stars}/5) untuk "{html.escape(rated_name)}"'
-            sec_sub = (
-                f"Top 10 Alternatif Genre Berbeda dengan Prediksi Rating NCF Tertinggi untuk User #{user_id_int}"
-            )
-
-        _render_html(
-            f"""
-            <div class="nf-section-head purple">
-              <div class="nf-section-title">{sec_title}</div>
-              <div class="nf-section-sub">{sec_sub}</div>
-            </div>
-            """
-        )
-        _render_similar_grid(
-            sim_df=sim_df,
-            posters_map=sim_posters,
-            source_genres=rated_genres,
-            is_positive_rating=is_positive,
-        )
-
-        sim_display = sim_df[
-            ["rank", "name", "genre", "shared_genres", "genre_match_pct", "type", "episodes", "rating", "pred_rating"]
-        ].rename(
-            columns={
-                "rank": "Peringkat",
-                "name": "Judul",
-                "genre": "Genre",
-                "shared_genres": "Genre Sama",
-                "genre_match_pct": "Kecocokan Genre (%)",
-                "type": "Tipe",
-                "episodes": "Episode",
-                "rating": "Rating MAL",
-                "pred_rating": "Prediksi NCF",
-            }
-        )
-        with st.expander(f'📋 Lihat Tabel Detail Anime Serupa untuk "{rated_name}"'):
-            st.dataframe(sim_display, width="stretch", hide_index=True)
-
-    # 3. Rak Poster Riwayat Anime Favorit User
+    # 3. Horizontal Carousel Riwayat Anime Favorit User
     _render_html(
         f"""
         <div class="nf-section-head gold">
           <div class="nf-section-title">⭐ Karena Active User #{user_id_int} Menyukai (Top 10 Riwayat Tertinggi)</div>
-          <div class="nf-section-sub">Referensi preferensi asli user dari riwayat tontonan dengan skor tertinggi</div>
+          <div class="nf-section-sub">Horizontal Carousel • Referensi preferensi asli user dari riwayat tontonan tertinggi</div>
         </div>
         """
     )
-    _render_history_grid(history_df, posters_map)
+    _render_history_carousel(history_df, posters_map, user_id=user_id_int, top_n=top_n)
 
     history_display = history_df[
         ["name", "genre", "type", "episodes", "user_rating", "global_rating", "members"]

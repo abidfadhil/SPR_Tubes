@@ -1,7 +1,8 @@
-"""Modul pengambil & cache poster anime dari AniList GraphQL API (berdasarkan MyAnimeList ID)."""
+"""Modul pengambil & cache poster, banner, serta deskripsi anime dari AniList GraphQL API (berdasarkan MAL ID)."""
 
 import html
 import json
+import re
 import urllib.parse
 from typing import Dict, Iterable, List, Optional
 
@@ -15,6 +16,14 @@ query ($ids: [Int]) {
   Page(page: 1, perPage: 50) {
     media(idMal_in: $ids, type: ANIME) {
       idMal
+      seasonYear
+      duration
+      description(asHtml: false)
+      studios(isMain: true) {
+        nodes {
+          name
+        }
+      }
       coverImage {
         extraLarge
         large
@@ -28,8 +37,19 @@ query ($ids: [Int]) {
 JIKAN_URL = "https://api.jikan.moe/v4/anime/{anime_id}"
 
 
+def _clean_description(raw_text: Optional[str]) -> Optional[str]:
+    """Membersihkan tag HTML/markup ringan dari teks sinopsis."""
+    if not raw_text:
+        return None
+    text = re.sub(r"<br\s*/?>", "\n", str(raw_text), flags=re.IGNORECASE)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = html.unescape(text)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    return text or None
+
+
 def _load_cache() -> Dict[str, Dict[str, Optional[str]]]:
-    """Membaca cache poster lokal dari berkas JSON."""
+    """Membaca cache poster & metadata lokal dari berkas JSON."""
     if not POSTER_CACHE_PATH.exists():
         return {}
     try:
@@ -41,7 +61,7 @@ def _load_cache() -> Dict[str, Dict[str, Optional[str]]]:
 
 
 def _save_cache(cache: Dict[str, Dict[str, Optional[str]]]) -> None:
-    """Menyimpan cache poster lokal ke berkas JSON."""
+    """Menyimpan cache poster & metadata lokal ke berkas JSON."""
     try:
         POSTER_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(POSTER_CACHE_PATH, "w", encoding="utf-8") as f:
@@ -103,8 +123,11 @@ def fallback_poster_data_uri(title: str, accent: str = "#E50914") -> str:
     return "data:image/svg+xml;utf8," + urllib.parse.quote(svg)
 
 
-def fetch_posters(anime_ids: Iterable[int]) -> Dict[int, Dict[str, Optional[str]]]:
-    """Mengambil URL poster, banner, dan warna aksen untuk sekumpulan anime_id (MAL ID)."""
+def fetch_posters(
+    anime_ids: Iterable[int],
+    need_details: bool = False,
+) -> Dict[int, Dict[str, Optional[str]]]:
+    """Mengambil poster, banner, warna aksen, dan sinopsis untuk sekumpulan anime_id (MAL ID)."""
     unique_ids = []
     seen = set()
     for aid in anime_ids:
@@ -114,11 +137,15 @@ def fetch_posters(anime_ids: Iterable[int]) -> Dict[int, Dict[str, Optional[str]
             unique_ids.append(aid_int)
 
     cache = _load_cache()
-    missing_ids = [aid for aid in unique_ids if str(aid) not in cache]
+    missing_ids = [
+        aid
+        for aid in unique_ids
+        if str(aid) not in cache
+        or (need_details and "description" not in cache[str(aid)])
+    ]
     updated = False
 
     if missing_ids:
-        # 1. Batch query ke AniList GraphQL API (40 ID per request)
         anilist_ok = False
         still_missing: List[int] = []
         for start in range(0, len(missing_ids), 40):
@@ -143,10 +170,19 @@ def fetch_posters(anime_ids: Iterable[int]) -> Dict[int, Dict[str, Optional[str]
                             continue
                         cover = item.get("coverImage") or {}
                         poster_url = cover.get("extraLarge") or cover.get("large")
+                        studios = [
+                            n.get("name")
+                            for n in ((item.get("studios") or {}).get("nodes") or [])
+                            if n.get("name")
+                        ]
                         cache[str(int(mal_id))] = {
                             "poster": poster_url,
                             "banner": item.get("bannerImage"),
                             "color": cover.get("color"),
+                            "description": _clean_description(item.get("description")),
+                            "year": item.get("seasonYear"),
+                            "duration": item.get("duration"),
+                            "studio": ", ".join(studios) if studios else None,
                         }
                         found_in_chunk.add(int(mal_id))
                         updated = True
@@ -154,10 +190,9 @@ def fetch_posters(anime_ids: Iterable[int]) -> Dict[int, Dict[str, Optional[str]
                         if aid not in found_in_chunk:
                             still_missing.append(aid)
             except Exception:
-                # Jaringan mati/timeout: jangan simpan None ke cache agar bisa dicoba lagi
                 continue
 
-        # 2. Fallback ringan ke Jikan API v4 untuk maksimal 5 ID yang belum ketemu di AniList
+        # Fallback ringan ke Jikan API v4 untuk maksimal 5 ID yang belum ketemu di AniList
         if anilist_ok and still_missing:
             for aid in still_missing[:5]:
                 try:
@@ -168,14 +203,31 @@ def fetch_posters(anime_ids: Iterable[int]) -> Dict[int, Dict[str, Optional[str]
                         j_data = j_resp.json().get("data") or {}
                         imgs = (j_data.get("images") or {}).get("jpg") or {}
                         poster_url = imgs.get("large_image_url") or imgs.get("image_url")
+                        j_studios = [
+                            s.get("name") for s in (j_data.get("studios") or []) if s.get("name")
+                        ]
+                        existing = cache.get(str(aid)) or {}
                         cache[str(aid)] = {
-                            "poster": poster_url,
-                            "banner": None,
-                            "color": "#E50914",
+                            "poster": poster_url or existing.get("poster"),
+                            "banner": existing.get("banner"),
+                            "color": existing.get("color") or "#E50914",
+                            "description": _clean_description(j_data.get("synopsis")),
+                            "year": j_data.get("year"),
+                            "duration": None,
+                            "studio": ", ".join(j_studios) if j_studios else None,
                         }
                         updated = True
                     elif j_resp.status_code == 404:
-                        cache[str(aid)] = {"poster": None, "banner": None, "color": None}
+                        existing = cache.get(str(aid)) or {}
+                        cache[str(aid)] = {
+                            "poster": existing.get("poster"),
+                            "banner": existing.get("banner"),
+                            "color": existing.get("color"),
+                            "description": None,
+                            "year": None,
+                            "duration": None,
+                            "studio": None,
+                        }
                         updated = True
                 except Exception:
                     continue
@@ -185,6 +237,14 @@ def fetch_posters(anime_ids: Iterable[int]) -> Dict[int, Dict[str, Optional[str]
 
     result: Dict[int, Dict[str, Optional[str]]] = {}
     for aid in unique_ids:
-        entry = cache.get(str(aid)) or {"poster": None, "banner": None, "color": None}
+        entry = cache.get(str(aid)) or {
+            "poster": None,
+            "banner": None,
+            "color": None,
+            "description": None,
+            "year": None,
+            "duration": None,
+            "studio": None,
+        }
         result[aid] = entry
     return result

@@ -244,3 +244,39 @@ def recommend_similar_by_genre(
         "shared_genres",
     ]
     return top_df[cols]
+
+
+def get_anime_detail_scores(
+    anime_id: int,
+    user_id: Optional[int] = None,
+    artifacts: Optional[Tuple[NeuMF, Dict, pd.DataFrame, pd.DataFrame]] = None,
+) -> Dict[str, Optional[float]]:
+    """Menghitung skor prediksi NCF dan mengecek apakah Active User pernah memberi rating pada anime ini."""
+    if artifacts is None:
+        artifacts = load_artifacts()
+    model, mappings, anime_df, ratings_df = artifacts
+
+    target_id = int(anime_id)
+    item2idx = mappings["item2idx"]
+    user2idx = mappings["user2idx"]
+
+    pred_rating: Optional[float] = None
+    actual_rating: Optional[float] = None
+
+    if user_id is not None and int(user_id) in user2idx and target_id in item2idx:
+        u_idx = user2idx[int(user_id)]
+        i_idx = item2idx[target_id]
+        pred_val = predict(
+            model,
+            np.array([u_idx], dtype=np.int64),
+            np.array([i_idx], dtype=np.int64),
+        )[0]
+        pred_rating = round(float(pred_val), 3)
+
+        user_row = ratings_df[
+            (ratings_df["user_idx"] == u_idx) & (ratings_df["item_idx"] == i_idx)
+        ]
+        if not user_row.empty:
+            actual_rating = float(user_row.iloc[0]["rating"])
+
+    return {"pred_rating": pred_rating, "actual_rating": actual_rating}
